@@ -14,8 +14,10 @@ import { getMyUserProgress } from '../../services/userProgressService';
 import { getMyMaterialProgress } from '../../services/userMatProgressService';
 import { getExamAttemptsByUserProgress } from '../../services/examAttemptService';
 
-import '../../layout.css';
+// import '../../layout.css';
+import '../ManageAccount.css';
 import './Profile.css';
+
 import ManageAccount from "../ManageAccount";
 
 export default function Profile() {
@@ -23,7 +25,6 @@ export default function Profile() {
   const [loading, setLoading] = useState(true);
   
   const user = useSelector((state) => state.auth.user);
-  const token = useSelector((state) => state.auth.token);
 
   const [progressError, setProgressError] = useState("");
 
@@ -88,7 +89,7 @@ useEffect(() => {
     let isMounted = true;
 
     async function loadProgress() {
-        if (!token || !user?.userId) {
+        if (!user?.userId) {
             setLoading(false);
             return;
         }
@@ -104,11 +105,11 @@ useEffect(() => {
                 userProgressResponse,
                 materialProgressResponse,
             ] = await Promise.all([
-                getModules(token),
-                getMaterials(token),
-                getExam(token),
-                getMyUserProgress(token),
-                getMyMaterialProgress(token),
+                getModules(),
+                getMaterials(),
+                getExam(),
+                getMyUserProgress(),
+                getMyMaterialProgress(),
             ]);
 
             // 2. Extract the actual data from API responses
@@ -166,10 +167,7 @@ useEffect(() => {
             // 8. Retrieve assessment attempts for each user progress record
             const attemptResponses = await Promise.all(
                 userProgress.map(record =>
-                    getExamAttemptsByUserProgress(
-                        token,
-                        record.user_progress_id
-                    )
+                    getExamAttemptsByUserProgress(record.user_progress_id)
                 )
             );
 
@@ -229,9 +227,7 @@ useEffect(() => {
                 );
             }
         } finally {
-            if (isMounted) {
-                setLoading(false);
-            }
+            if (isMounted) { setLoading(false) }
         }
     }
     loadProgress();
@@ -239,8 +235,7 @@ useEffect(() => {
     return () => {
         isMounted = false;
     };
-
-}, [token, user?.userId]);
+}, [user?.userId]);
 
   return (
     <div className="page-shell">
@@ -277,7 +272,7 @@ useEffect(() => {
             </button>
           </div>
 
-          <div className="about-block">
+          <div className="manage-about-block">
             <h2>About</h2>
             <p>committed to ensuring secure, efficient, and uninterrupted IT operations while providing quality technical support to employees and company systems.</p>
           </div>

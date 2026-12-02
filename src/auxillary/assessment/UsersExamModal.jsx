@@ -4,7 +4,7 @@ import { getQuestionsByExam } from "../../services/questionService";
 import { getChoicesByQuestion } from "../../services/choiceService";
 
 export default function UserExamModal({
-    exam, token, onClose, onSubmit,
+    exam, onClose, onSubmit,
 }) {
     const [questions, setQuestions] = useState([]);
     const [selectedAnswers, setSelectedAnswers] = useState({});
@@ -22,7 +22,7 @@ export default function UserExamModal({
                 console.group("User Assessment");
                 console.log("Selected exam:", exam);
                 const questionResponse = await getQuestionsByExam(
-                    token, exam.exam_id
+                    exam.exam_id
                 );
                 const questionList = questionResponse.data || [];
                 console.log("Questions:", questionList);
@@ -35,7 +35,6 @@ export default function UserExamModal({
                 const questionsWithChoices = await Promise.all(
                     questionList.map(async (question) => {
                         const choiceResponse = await getChoicesByQuestion(
-                            token,
                             question.question_id
                         );
                         console.log(
@@ -71,7 +70,7 @@ export default function UserExamModal({
         return () => {
             isMounted = false;
         };
-    }, [exam, token]);
+    }, [exam]);
 
     // Store selected answer
     const handleAnswerChange = (questionId, choiceId) => {

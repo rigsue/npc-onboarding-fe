@@ -32,7 +32,7 @@ export default function AdminAssessments() {
         undefined,
         {weekday: "long", year: "numeric", month: "long", day: "numeric"}
     )
-    const { user, token } = useSelector(state => state.auth);
+    const { user } = useSelector(state => state.auth);
     const { showToast } = useToast();
 
     const [exams, setExams] = useState([]);
@@ -87,7 +87,7 @@ export default function AdminAssessments() {
 
             const [examResponse, moduleResponse, materialResponse] = 
                 await Promise.all([
-                    getExam(token), getModules(token), getMaterials(token),
+                    getExam(), getModules(), getMaterials(),
                 ]);
             const examList = examResponse.data || [];
             const moduleList = moduleResponse.data || [];
@@ -99,10 +99,9 @@ export default function AdminAssessments() {
         } catch (err) {
             setError(err.message || "Failed to load assessments");
         } finally { setLoading(false); }
-    }, [token]);
+    }, []);
 
-    useEffect(() => { if (token) loadData();
-    }, [token, loadData]);
+    useEffect(() => { loadData() }, [loadData]);
 
     const visibleExams = useMemo(() => {
         return exams.filter(exam =>
@@ -155,7 +154,7 @@ export default function AdminAssessments() {
         if (!moduleAllowed) {
             throw new Error("You cannot create exam under another dept");
         }
-    await createExam(token, examData);
+    await createExam(examData);
 
     showToast("Assessment created successfully", "success");
     setShowCreate(false);
@@ -201,14 +200,14 @@ export default function AdminAssessments() {
             throw new Error("You cannot move exam to another dept -1");
         }
 
-        await updateExam(token, examId, assessmentData);
+        await updateExam(examId, assessmentData);
 
         for (const choiceId of deleteChoiceIds) {
-            await updateChoiceStatus(token, choiceId, false);
+            await updateChoiceStatus(choiceId, false);
         }
 
         for (const questionId of deletedQuestionIds) {
-            await updateQuestionStatus(token, questionId, false);
+            await updateQuestionStatus(questionId, false);
         }
 
         for (const [index, question] of questionData.entries()) {
@@ -225,7 +224,7 @@ export default function AdminAssessments() {
             };
 
             if (isNewQuestion) {
-                const result = createQuestion(token, questionPayload);
+                const result = createQuestion(questionPayload);
 
                 questionId = result.data?.question_id ??
                                 result.question_id ??
@@ -237,7 +236,7 @@ export default function AdminAssessments() {
             } else {
                 questionId = Number(question.id);
 
-                await updateQuestion(token, questionId, questionPayload);
+                await updateQuestion(questionId, questionPayload);
             }
             for (const choice of question.choices) {
                 const choicePayload = {
@@ -247,9 +246,9 @@ export default function AdminAssessments() {
                     displayOrder: choice.displayOrder,
                 };
                 if (String(choice.id).startsWith("new-")) {
-                    await createChoice(token, choicePayload);
+                    await createChoice(choicePayload);
                 } else {
-                    await updateChoice(token, Number(choice.id), choicePayload);
+                    await updateChoice(Number(choice.id), choicePayload);
                 }
             }
         }
@@ -259,7 +258,7 @@ export default function AdminAssessments() {
         await loadData();
     };
     const handleDeactivate = async examId => {
-        await updateExamStatus(token, examId, false);
+        await updateExamStatus(examId, false);
         showToast("Assessment deactivated successfully", "success");
 
         setSelectedExam(null);
@@ -445,7 +444,6 @@ export default function AdminAssessments() {
             {selectedExam && (
                 <EditAssessmentModal
                     initial={selectedExam}
-                    token={token}
                     modules={availableModules}
                     onClose={() => setSelectedExam(null)}
                     onSave={handleUpdate}

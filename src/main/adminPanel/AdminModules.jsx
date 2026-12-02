@@ -36,26 +36,26 @@ export default function AdminModules() {
       {weekday: "long", year: "numeric", month: "long", day: "numeric"}
   );
 
-  const user = useSelector((state) => state.auth.user);
-  const token = useSelector((state) => state.auth.token);
-
   const { showToast } = useToast();
+  const user = useSelector((state) => state.auth.user);
 
   /*    *   USER ROLE AND DEPARTMENT    */
-  const role = (
-    user?.roleName ||
-    user?.role_name ||
-    user?.role ||
+  const roleName = (
+    user?.roleName ??
+    user?.role_name ??
+    user?.role ??
     ""
-  ).toLowerCase();
+  ).trim();
 
-  const departmentName =
-    user?.departmentName ||
-    user?.department_name ||
-    "";
+  const departmentName = (
+    user?.departmentName ??
+    user?.department_name ??
+    ""
+  ).trim();
 
-  const isSuperAdmin = role === "super admin";
-  const isAdmin = role === "admin";
+  const normalizeRole = roleName.toLowerCase();
+
+  const isSuperAdmin = normalizeRole === "super admin";
 
   /*    *   COMPONENT STATES    */
   const [modules, setModules] = useState([]);
@@ -80,7 +80,7 @@ export default function AdminModules() {
 
   const fetchModules = async () => {
     try {
-        const response = await getModules(token);
+        const response = await getModules();
         setModules(response.data);
     } catch (error) {
         throw error;
@@ -88,17 +88,14 @@ export default function AdminModules() {
 };
   /*    *   FETCH MODULES   */
   useEffect(() => {
-    if (!token) {
-      setModules([]);
-      return;
-    }
+
     let cancelled = false;
 
     const fetchModules = async () => {
       setModuleLoading(true);
 
       try {
-        const response = await getModules(token);
+        const response = await getModules();
 
         const moduleData = Array.isArray(response)
           ? response
@@ -125,49 +122,52 @@ export default function AdminModules() {
     fetchModules();
 
     return () => { cancelled = true; };
-  }, [token]);
+  }, []);
 
   /*    *   FETCH DEPARTMENTS   */
-  const fetchDepartments = async () => {
+  useEffect(() => {
     if (!isSuperAdmin) return;
+    const fetchDepartments = async () => {
 
-    try {
-      const response = await getDepartments(token);
+      try {
+        const response = await getDepartments();
 
-      const departmentData = Array.isArray(response)
-        ? response
-        : response?.data || [];
+        const departmentData = Array.isArray(response)
+          ? response
+          : response?.data || [];
 
-      setDepartments(departmentData);
-    } catch (error) {
-      console.error("Failed to fetch departments:", error);
-      showToast(error.message || "Failed to load departments", "error");
-    }
-  };
+        setDepartments(departmentData);
+      } catch (error) {
+        console.error("Failed to fetch departments:", error);
+        showToast("Failed to load departments", error);
+      }
+    };
+    fetchDepartments();
+  }, [isSuperAdmin]);
+  
 
   /*    *   INITIAL DATA LOADING   */
-  useEffect(() => {
-    if (!token) return;
+/*   useEffect(() => {
 
     fetchDepartments();
-  }, [token]);
-
+  }, []);
+ */
   /*    *   ROLE-BASED MODULE ACCESS   */
   const availableModules = useMemo(() => {
     if (isSuperAdmin) {
       return modules;
     }
-
+/* 
     if (isAdmin) {
       return modules.filter(
         (module) =>
           String(module.department_name || "").toLowerCase() ===
           departmentName.toLowerCase()
       );
-    }
+    } */
 
     return [];
-  }, [modules, isSuperAdmin, isAdmin, departmentName]);
+  }, [modules, isSuperAdmin, departmentName]);
 
   /*    *   MODULE COUNTS   */
   const totalModules = availableModules.length;
@@ -201,7 +201,7 @@ export default function AdminModules() {
     try {
       setSaving(true);
 
-      await createModule(token, moduleData);
+      await createModule(moduleData);
 
       showToast("Learning module created successfully", "success");
 
@@ -223,7 +223,7 @@ export default function AdminModules() {
       console.log("Learning Module ID:", learnModId);
       console.log("Module Data to be sent:", moduleData);
 
-      await updateModule(token, learnModId, moduleData);
+      await updateModule(learnModId, moduleData);
 
       showToast("Learning module updated successfully", "success");
 
@@ -246,7 +246,7 @@ export default function AdminModules() {
     try {
       setSaving(true);
 
-      await updateModuleStatus(token, learnModId, false);
+      await updateModuleStatus(learnModId, false);
 
       showToast("Learning module deactivated successfully", "success");
 
@@ -277,10 +277,10 @@ const handleAddMaterial = async ({
       showToast("Add module");
       return;
     }
-    await uploadMaterials(token, {
+    await uploadMaterials({
       files, linkedModule, note, title, materialType, displayOrder, minDurationMinutes, maxDurationMinutes
     });
-    const response = await getMaterials(token);
+    const response = await getMaterials();
     const rows = Array.isArray(response.data) ? response.data : [];
     setAddMaterialOpen(false);
     showToast("Learn materials uploaded successfully")
@@ -293,7 +293,7 @@ const handleAddMaterial = async ({
   /* * Save Assessment * */
   const handleSaveAssessment = async (assessmentData) => {
     try {
-      const response = await createExam(token, assessmentData);
+      const response = await createExam(assessmentData);
       showToast(
         response.message || "Assessment created successfully", "sucess"
       );
@@ -305,7 +305,7 @@ const handleAddMaterial = async ({
   }
 
   /*    *   ACCESS CONTROL   */
-  if (!isSuperAdmin && !isAdmin) {
+  if (!isSuperAdmin) {
     return (
       <div className="admin-modules-access-denied">
         <h2>Access Denied</h2>

@@ -1,6 +1,6 @@
 import React from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-// import { ProfileProvider } from "./context/ProfileContext";
+
 import { ToastProvider } from "./context/ToastContext";
 import ProtectedRoutes from "./ProtectedRoutes";
 
@@ -22,7 +22,8 @@ import SuperAdminLayout from "./main/adminPanel/SuperAdminLayout";
 import AdminAssessment from "./main/adminPanel/AdminAssessment";
 import DeptDashboard from "./main/adminPanel/DeptDashboard";
 
-import HRModules from "./main/modules/hr";
+import DepartmentTemplate from "./main/modules/DeptTemplate";
+/* import HRModules from "./main/modules/hr";
 import ITModules from "./main/modules/it";
 import FinanceModules from "./main/modules/finance";
 import MarketingModules from "./main/modules/marketing";
@@ -30,20 +31,20 @@ import PreSalesModules from "./main/modules/presales";
 import CustomerSuccessModules from "./main/modules/cust_success";
 import SalesModules from "./main/modules/sales";
 import PMModules from "./main/modules/ppm";
-import OOCModules from "./main/modules/ooc";
+import OOCModules from "./main/modules/ooc"; */
 
 export default function App() {
   return (
-    // <ProfileProvider>
         <ToastProvider>
           <BrowserRouter>
             <Routes>
-  {/* Public */}
+                      {/* Public */}
                 <Route path="/" element={<LandingPage/>}/>
                 <Route path="/landingpage" element={<LandingPage/>}/>
                 <Route path="/login" element={<Login/>}/>
                 <Route path="/signup" element={<Signup/>}/>
-  {/* Protected */}
+
+                      {/* Protected */}
               <Route element ={<ProtectedRoutes/>}>
                 <Route path="/home" element={<Home/>}/>
                 <Route path="/admin" element={<SuperAdminLayout/>}>
@@ -55,12 +56,16 @@ export default function App() {
                   <Route path="assessment" element={<AdminAssessment/>}/>
                   <Route path="departments" element={<DeptDashboard/>}/>
                 </Route>
+
+                      {/* All users */}
                   <Route path="/profile" element={<Profile/>}/>
                   <Route path="/certifications" element={<Certifications/>}/>
                   <Route path="/manageaccount" element={<ManageAccount/>}/>
 
+                      {/* Dynamic department */}
+                  <Route path="/departments/:departmentId" element={<DepartmentTemplate/>}/>
                   {/* module pages */}
-                  <Route path="/hr" element={<HRModules/>}/>
+{/*                   <Route path="/hr" element={<HRModules/>}/>
                   <Route path="/it" element={<ITModules/>}/>
                   <Route path="/finance" element={<FinanceModules/>}/>
                   <Route path="/marketing" element={<MarketingModules/>}/>
@@ -68,11 +73,10 @@ export default function App() {
                   <Route path="/customerSuccess" element={<CustomerSuccessModules/>}/>
                   <Route path="/sales" element={<SalesModules/>}/>
                   <Route path="/ppm" element={<PMModules/>}/>
-                  <Route path="/ooc" element={<OOCModules/>}/>
+                  <Route path="/ooc" element={<OOCModules/>}/> */}
               </Route>
             </Routes>
           </BrowserRouter>
         </ToastProvider>
-    // </ProfileProvider>
   );
 }

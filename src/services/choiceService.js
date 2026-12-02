@@ -1,91 +1,91 @@
+import { apiRequest } from "./apiService";
 
-const API_URL = import.meta.env.VITE_NPC_ONBOARDING_PLATFORM;
-const CHOICE_URL = `${API_URL.replace(/\/+$/, "")}/choice`;
-
-async function handleResponse(response, fallbackMessage) {
+/* async function handleResponse(response, fallbackMessage) {
     const data = await response.json();
 
     if (!response.ok) {
         throw new Error(data.message || fallbackMessage);
     }
-
     return data;
-}
+} */
 
 // Retrieve all choices
-export async function getAllChoices(token) {
-    const response = await fetch(`${CHOICE_URL}/get-choice`, {
-        method: "GET",
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
-    });
+export async function getAllChoices() {
+    const response = await apiRequest("/choice/get-choice");
 
-    return handleResponse(response, "Failed to fetch choices");
+    const result = await response.json();
+
+    if(!response.ok) {
+        throw new Error(result.message || "Failed to get choices");
+    }
+    return result;
 }
 
 // Retrieve choices belonging to a specific question
-export async function getChoicesByQuestion(token, questionId) {
-    const response = await fetch(`${CHOICE_URL}/question/${questionId}`, {
-        method: "GET",
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
-    });
+export async function getChoicesByQuestion(questionId) {
+    const response = await apiRequest(`/choice/question/${questionId}`);
 
-    return handleResponse(response, "Failed to fetch question choices");
+    const result = await response.json();
+
+    if(!response.ok) {
+        throw new Error(result.message || "Failed to get choice by question");
+    }
+    return result;
 }
 
 // Retrieve one choice by ID
-export async function getChoiceById(token, choiceId) {
-    const response = await fetch(`${CHOICE_URL}/${choiceId}`, {
-        method: "GET",
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
-    });
+export async function getChoiceById(choiceId) {
+    const response = await apiRequest(`/choice/${choiceId}`);
 
-    return handleResponse(response, "Failed to fetch choice");
+    const result = await response.json();
+
+    if(!response.ok) {
+        throw new Error(result.message || "Failed to get choice by choiceID");
+    }
+    return result;
 }
 
 // Create a choice
-export async function createChoice(token, choiceData) {
-    const response = await fetch(`${CHOICE_URL}/create-choices`, {
+export async function createChoice(choiceData) {
+    const response = await apiRequest("/choice/create-choices", {
         method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(choiceData),
     });
+    const result = response.json();
 
-    return handleResponse(response, "Failed to create choice");
+    if(!response.ok) {
+        throw new Error(result.message || "Failed to create choices")
+    }
+    return result;
 }
 
 // Update a choice
-export async function updateChoice(token, choiceId, choiceData) {
-    const response = await fetch(`${CHOICE_URL}/${choiceId}`, {
+export async function updateChoice(choiceId, choiceData) {
+    const response = await apiRequest(`/choice/${choiceId}`, {
         method: "PUT",
-        headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(choiceData),
     });
+    const result = response.json();
 
-    return handleResponse(response, "Failed to update choice");
+    if(!response.ok) {
+        throw new Error(result.message || "Unable to update choice via choiceId")
+    }
+    return result;
 }
 
 // Activate or deactivate a choice
-export async function updateChoiceStatus(token, choiceId, isActive) {
-    const response = await fetch(`${CHOICE_URL}/${choiceId}/status`, {
+export async function updateChoiceStatus(choiceId, isActive) {
+    const response = await fetch(`/choice/${choiceId}/status`, {
         method: "PATCH",
-        headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isActive }),
     });
+    const result = response.json();
 
-    return handleResponse(response, "Failed to update choice status");
+    if(!response.ok) {
+        throw new Error(result.message || "failed to activate / deactivate")
+    }
+    return result;
 }

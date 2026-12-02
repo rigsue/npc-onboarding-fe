@@ -48,7 +48,7 @@ export default function EditMaterialsModal({
             setSaving(true);
             console.log("Initial material:", initial);
             console.log("Material ID:", initial?.learn_mat_id);
-            await onSave(initial.learn_mat_id, formData);
+            await onSave(initial?.learn_mat_id, formData);
         } finally {
             setSaving(false);
         }
@@ -59,7 +59,7 @@ export default function EditMaterialsModal({
 
         try {
             setDeleting(true);
-            await onDelete(initial.learn_mat_id);
+            await onDelete(initial?.learn_mat_id);
         } finally {
             setDeleting(false);
         }

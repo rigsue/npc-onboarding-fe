@@ -5,9 +5,7 @@ import { useToast } from '../context/ToastContext';
 import { getUserById, updateUser, updateUserPassword } 
 from '../services/userService';
 
-import '../layout.css';
-import './ManageAccount.css';
-import { MarginLeft } from 'lucide-react';
+// import './ManageAccount.css';
 
 function EditIcon() {
   return (
@@ -42,8 +40,8 @@ function ChevronIcon() {
 }
 
 export default function ManageAccount( {onClose} ) {
-  const { user, token } = useSelector((state) => state.auth);
-  const [account, setAccount] = useState(null);
+  const { user } = useSelector((state) => state.auth);
+  // const [account, setAccount] = useState(null);
   const [form, setForm] = useState({
     firstName: "",
     lastName: "",
@@ -80,15 +78,11 @@ export default function ManageAccount( {onClose} ) {
   useEffect(() => {
 
     async function loadAccount() {
-      if (!token || !user?.userId){
-        return;
-      }
+      if (!user?.userId){ return }
       try {
         setLoading(true);
 
-        const result = await getUserById(
-          token, user.userId
-        );
+        const result = await getUserById(user.userId);
       /* 
         console.log("Manage Account user:", result);
         console.log(token, user?.userId)
@@ -124,7 +118,7 @@ export default function ManageAccount( {onClose} ) {
       }
     }
     loadAccount();
-  }, [token, user?.userId]);
+  }, [user?.userId]);
 
   const handleSaveProfile = async () => {
 
@@ -132,9 +126,8 @@ export default function ManageAccount( {onClose} ) {
       console.log("User object:", user);
       // console.log("Account object:", account);
 
-  if (!token || !user?.userId) {
+  if (!user?.userId) {
     console.error("Missing required data:", {
-      token: !!token,
       userId: user?.userId,
       // account: !!account,
     });
@@ -155,9 +148,7 @@ export default function ManageAccount( {onClose} ) {
       // roleName: account.roleName
     };
 
-    const result = await updateUser(
-      token, user.userId, payload
-    );
+    const result = await updateUser(user.userId, payload);
 
     console.log("Account update response:", result);
 
@@ -176,7 +167,7 @@ export default function ManageAccount( {onClose} ) {
 };
 
 const handleSaveAbout = async () => {
-  if (!token || !user?.userId) {
+  if (!user?.userId) {
     showToast("User session is missing.");
     return;
   }
@@ -188,11 +179,7 @@ const handleSaveAbout = async () => {
       aboutMe: form.aboutMe,
     };
 
-    const result = await updateUser(
-      token,
-      user.userId,
-      payload
-    );
+    const result = await updateUser(user.userId, payload);
 
     console.log("About section updated:", result);
     showToast("About section updated successfully");
@@ -206,7 +193,7 @@ const handleSaveAbout = async () => {
 };
 
 const handlePasswordUpdate = async () => {
-  if (!token || !user?.user_id) {return;}
+  if (!user?.user_id) {return}
 
   if (!passwordForm.newPassword) {
     showToast("Enter a new password");
@@ -221,29 +208,18 @@ const handlePasswordUpdate = async () => {
   }
 
   try {
-    await updateUserPassword(
-      token,
-      user.userId,
-      passwordForm.newPassword
-    );
+    await updateUserPassword(user.userId, passwordForm.newPassword);
 
     showToast("Password updated");
 
     setPasswordForm({
-      currentPassword: "",
-      newPassword: "",
-      confirmPassword: "",
+      currentPassword: "", newPassword: "", confirmPassword: "",
     });
 
   } catch (error) {
-    console.error(
-      "Password update failed:",
-      error
-    );
+    console.error("Password update failed:", error);
 
-    showToast(
-      error.message || "Password update failed"
-    );
+    showToast(error.message || "Password update failed");
   }
 };
 

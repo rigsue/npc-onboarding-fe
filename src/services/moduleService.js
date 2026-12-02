@@ -1,12 +1,7 @@
-const API_URL = import.meta.env.VITE_NPC_ONBOARDING_PLATFORM;
+import { apiRequest } from "./apiService";
 
-export async function getModules(token) {
-    const response = await fetch(`${API_URL}/module/get-modules`, {
-        method: "GET",
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
-    });
+export async function getModules() {
+    const response = await apiRequest("/module/get-modules");
 
     const data = await response.json();
 
@@ -16,16 +11,12 @@ export async function getModules(token) {
     return data;
 }
 
-export async function createModule(token, moduleData) {
-    const response = await fetch(`${API_URL}/module/create-module`, {
+export async function createModule(moduleData) {
+    const response = await apiRequest("/module/create-module", {
         method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(moduleData),
     });
-
     const data = await response.json();
 
     if (!response.ok) {
@@ -34,13 +25,10 @@ export async function createModule(token, moduleData) {
     return data;
 }
 
-export async function updateModule(token, learnModId, moduleData) {
-    const response = await fetch(`${API_URL}/module/${learnModId}`, {
+export async function updateModule(learnModId, moduleData) {
+    const response = await apiRequest(`/module/${learnModId}`, {
         method: "PUT",
-        headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(moduleData),
     });
     const data = await response.json();
@@ -51,13 +39,10 @@ export async function updateModule(token, learnModId, moduleData) {
     return data;
 }
 
-export async function updateModuleStatus(token, learnModId, isActive) {
-    const response = await fetch(`${API_URL}/module/${learnModId}/status`, {
+export async function updateModuleStatus(learnModId, isActive) {
+    const response = await apiRequest(`/module/${learnModId}/status`, {
         method: "PATCH",
-        headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isActive }),
     });
 

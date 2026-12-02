@@ -28,7 +28,7 @@ export default function EditDeptModal({ initial, onClose, onSave }) {
             setError("");
             await onSave({
                 departmentName: departmentName.trim(),
-                description: description.trime() || null
+                description: description.trim() || null
             });
         } catch (error) {
             setError(error.message ||"Failed to update Department");

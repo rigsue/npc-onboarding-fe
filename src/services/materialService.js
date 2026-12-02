@@ -1,7 +1,8 @@
-const API_URL = import.meta.env.VITE_NPC_ONBOARDING_PLATFORM;
-const MATERIAL_URL = `${API_URL.replace(/\/+$/, "")}/material`;
+import { apiRequest } from "./apiService";
 
-export async function uploadMaterials(token, {
+const API_URL = import.meta.env.VITE_NPC_ONBOARDING_PLATFORM;
+
+export async function uploadMaterials({
     files,
     linkedModule,
     note,
@@ -29,16 +30,10 @@ export async function uploadMaterials(token, {
         formData.append("files", file);
     }
 
-    const response = await fetch(
-        `${MATERIAL_URL}/create-material`,
-        {
-            method: "POST",
-            headers: {
-                Authorization: `Bearer ${token}`,
-            },
-            body: formData
-        }
-    );
+    const response = await apiRequest("/material/create-material", {
+        method: "POST",
+        body: formData,
+    });
 
     const result = await response.json();
 
@@ -47,17 +42,11 @@ export async function uploadMaterials(token, {
             result.message || "Failed to upload materials"
         );
     }
-
     return result;
 }
 
-export async function getMaterials(token) {
-    const response = await fetch(`${MATERIAL_URL}/get-materials`, {
-        method: "GET",
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
-    });
+export async function getMaterials() {
+    const response = await apiRequest("/material/get-materials");
 
     const result = await response.json();
 
@@ -67,13 +56,8 @@ export async function getMaterials(token) {
     return result;
 }
 
-export async function getMaterialsByDept(token) {
-    const response = await fetch(`${MATERIAL_URL}/get-materials/department`, {
-        method: "GET", 
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
-    });   
+export async function getMaterialsByDept() {
+    const response = await apiRequest("/material/get-materials/department");   
     const result = await response.json();
 
     if(!response.ok) {
@@ -82,14 +66,9 @@ export async function getMaterialsByDept(token) {
     return result;
 }
 
-
-export async function updateMaterial(token, learnMatId, formData) {
-    const response = await fetch(`${API_URL}/material/${learnMatId}`, {
+export async function updateMaterial(learnMatId, formData) {
+    const response = await apiRequest(`/material/${learnMatId}`, {
         method: "PUT",
-        headers: {
-            // "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-        },
         body: formData,
     });
 
@@ -101,15 +80,10 @@ export async function updateMaterial(token, learnMatId, formData) {
     return data;
 }
 
-export async function updateMaterialStatus(token, isActive, learnMatId) {
-    const response = await fetch(
-        `${API_URL}/material/${learnMatId}/status`,
-        {
+export async function updateMaterialStatus(isActive, learnMatId) {
+    const response = await apiRequest(`/material/${learnMatId}/status`, {
             method: "PATCH",
-            headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
-            },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ isActive }),
         }
     );
@@ -124,7 +98,7 @@ export async function updateMaterialStatus(token, isActive, learnMatId) {
 
 // construct material file url
 export const getMaterialUrl = (material) => {
-    const filePath = material.content_url.trim();
+    const filePath = material.content_url?.trim();
 
     if(!filePath) return "";
 
@@ -136,19 +110,16 @@ export const getMaterialUrl = (material) => {
 
     return `${API_URL.replace(/\/+$/, "")}/${cleanPath}`;
 }
+
 // retrieve mat file
-export async function getMaterialFile(token, material) {
+export async function getMaterialFile(material) {
     
     const fileUrl = getMaterialUrl(material);
 
     if(!fileUrl) {
         throw new Error("missint material file");
     }
-    const response = await fetch(fileUrl, {
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
-    });
+    const response = await apiRequest(fileUrl);
 
     console.log("Status:", response.status);
     console.log("Content-type", response.headers.get("content-type"));
@@ -157,10 +128,5 @@ export async function getMaterialFile(token, material) {
         throw new Error("Unable to retrive learn mat");
     }
     // return await response.blob();
-    const blob = await response.blob();
-
-    console.log("Blob type:", blob.type);
-    console.log("Blob size:", blob.size);
-
-    return blob;
+    return await response.blob();
 }

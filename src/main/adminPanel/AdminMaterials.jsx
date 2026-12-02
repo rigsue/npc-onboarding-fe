@@ -29,7 +29,7 @@ const STATUS_LABELS = {
   unpublished: "Unpublished"
 };
 
-const GENERAL_FOLDER = 'General';
+// const GENERAL_FOLDER = 'General';
 
 function todayLabel() {
   return new Date().toLocaleDateString(undefined, {
@@ -60,7 +60,6 @@ export default function AdminMaterials() {
 
   const { showToast } = useToast();
   const user = useSelector((state) => state.auth.user);
-  const token = useSelector((state) => state.auth.token);
   const roleName = (
     user?.roleName ??
     user?.role_name ??
@@ -99,30 +98,32 @@ export default function AdminMaterials() {
 
   // get departments
   useEffect(() => {
+
+    console.log("isSuperAdmin", isSuperAdmin);
+
     if (!isSuperAdmin) return;
   const fetchDepartments = async() => {
     try {
-      const data = await getDepartments(token);
+      const response = await getDepartments();
 
-      setDepartments(data.data || []);
+      console.log("Dept api response:", response);
+      setDepartments(response.data || []);
     } catch (error) {
       console.error("Failed to fetch departments:", error);
       showToast("Failed to load departments");
       }
     };
-    if (token) {
-      fetchDepartments();
-    }
-  }, [token, isSuperAdmin]);
+    fetchDepartments();
+
+  }, [isSuperAdmin]);
 
 // get modules
   useEffect(() => {
-      if (!token) return;
 
       let cancelled = false;
       const fetchModules = async () => {
           try {
-              const response = await getModules(token);
+              const response = await getModules();
 
               console.log("1. Modules API response:", response);
 
@@ -153,7 +154,7 @@ export default function AdminMaterials() {
       return () => {
           cancelled = true;
       };
-  }, [token]);
+  }, []);
 
   // get Materials 
   useEffect(() => {
@@ -166,10 +167,10 @@ export default function AdminMaterials() {
         let response;
 
         if (user?.roleName === "Super admin") {
-          response = await getMaterials(token);
+          response = await getMaterials();
 
         } else if (user?.roleName === "Admin") {
-          response =await getMaterialsByDept(token);
+          response =await getMaterialsByDept();
 
         } else {
           setMaterials([]);
@@ -200,13 +201,13 @@ export default function AdminMaterials() {
         }
       }
     };
-    if (token && user) {
+    if (user) {
       fetchMaterials();
     }
     return () => {
       cancelled = true;
     };
-  }, [token, user]);
+  }, [user]);
 
   // check avail modules
   const availableModules = useMemo(() => {
@@ -265,9 +266,9 @@ export default function AdminMaterials() {
     let response;
 
     if (isSuperAdmin) {
-      response = await getMaterials(token);
+      response = await getMaterials();
     } else if (isAdmin) {
-      response = await getMaterialsByDept(token);
+      response = await getMaterialsByDept();
     } else {
       return [];
     }
@@ -278,12 +279,12 @@ export default function AdminMaterials() {
   
   const handleUpdateMaterial = async (learnMatId, FormData) => {
     try {
-      const response = await updateMaterial(token, learnMatId, FormData);
+      const response = await updateMaterial(learnMatId, FormData);
 
       showToast(
         response.message || "Material updated successfully", "success"
       );
-      const refreshed = await fetchMaterialsData(token);
+      const refreshed = await fetchMaterialsData();
 
       setMaterials(refreshed);
       setEditMaterialOpen(false);
@@ -299,7 +300,7 @@ export default function AdminMaterials() {
         const newStat = !material.is_active;
 
         const response = await updateMaterialStatus(
-          token, newStat, material.learn_mat_id
+          newStat, material.learn_mat_id
         );
           
           showToast(
@@ -335,10 +336,10 @@ export default function AdminMaterials() {
         return;
       }
     // const title = files.length === 1 ? files[0].name.replace(/\.[^.]+$/, "") : "Learning Materials";
-    await uploadMaterials(token, {
+    await uploadMaterials({
       files, linkedModule, note, title, materialType, displayOrder, minDurationMinutes, maxDurationMinutes
     });
-    const response = await getMaterials(token);
+    const response = await getMaterials();
 
     const rows = Array.isArray(response.data) ? response.data : [];
 
@@ -357,7 +358,7 @@ export default function AdminMaterials() {
   // Save assessment
   const handleAddMaterial = async (assessmentData) => {
     try {
-      const response = await createExam(token, assessmentData);
+      const response = await createExam(assessmentData);
       showToast(
         response.message || "Assessment created successfully",
         "success"

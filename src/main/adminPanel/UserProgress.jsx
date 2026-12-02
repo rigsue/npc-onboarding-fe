@@ -138,7 +138,6 @@ function getProgressValue(value) {
 
 export default function UserProgress() {
     const user = useSelector((state) => state.auth.user);
-    const token = useSelector((state) => state.auth.token);
 
     const isSuperAdmin = user?.roleName === "Super admin" && "Admin";
 
@@ -167,21 +166,16 @@ export default function UserProgress() {
     const [deptOpen, setDeptOpen] = useState(false);
 
     /*    *  LOAD DASHBOARD DATA  */
-
     useEffect(() => {
         let cancelled = false;
 
         async function loadDashboard() {
-            if (!token) {setLoading(false);
-                return;
-            }
 
             try {
                 setLoading(true);
                 setError("");
 
-                const data =
-                    await getAdminDashboardData(token);
+                const data = await getAdminDashboardData();
 
                 if (!cancelled) {
                     setDashboardData(data);
@@ -198,11 +192,10 @@ export default function UserProgress() {
                 }
             }
         }
-
         loadDashboard();
 
         return () => {cancelled = true;};
-    }, [token]);
+    }, []);
 
     /*   *  MODULE LOOKUP   */
 
@@ -219,7 +212,6 @@ export default function UserProgress() {
     }, [dashboardData.modules]);
 
     /*   *   USER LOOKUP  */
-
     const userMap = useMemo(() => {
         const map = new Map();
 
@@ -241,7 +233,6 @@ export default function UserProgress() {
           if (!currentUser && !progress.first_name) {
               return null;
           }
-
           const firstName = currentUser?.first_name ?? progress.first_name ?? "";
 
           const lastName = currentUser?.last_name ?? progress.last_name ?? "";
@@ -276,22 +267,17 @@ export default function UserProgress() {
             };
           })
           .filter(Boolean);
-    }, [
-        dashboardData.userProgress, userMap, moduleMap,
-    ]);
+    }, [dashboardData.userProgress, userMap, moduleMap]);
 
     /*  *  DEPARTMENTS   */
-
     const departments = useMemo(() => {
       const values = new Set();
 
       dashboardData.modules.forEach(
           (module) => {if (module.department_name) {
             values.add(module.department_name);
-          }
-        }
+          }}
       );
-
       dashboardData.users.forEach((user) => {
         if (user.department_name) {
             values.add(user.department_name);
@@ -299,24 +285,17 @@ export default function UserProgress() {
       });
 
         return Array.from(values).sort();
-    }, [
-        dashboardData.modules, dashboardData.users,
-    ]);
+    }, [dashboardData.modules, dashboardData.users]);
 
     /*    *   DEPARTMENT FILTER   */
-
     const scopedQueue = useMemo(() => {
         if (isSuperAdmin && department === "All Departments") {
             return onboardingQueue;
         }
-
         return onboardingQueue.filter((row) => row.department === department);
-    }, [
-        onboardingQueue, department, isSuperAdmin,
-    ]);
+    }, [onboardingQueue, department, isSuperAdmin]);
 
     /*    *   SEARCH    */
-
     const filtered = useMemo(() => {
       const query = search.trim().toLowerCase();
 
@@ -336,7 +315,6 @@ export default function UserProgress() {
     }, [search, scopedQueue]);
 
     /*    *   PAGINATION    */
-
     const totalPages = Math.max(1, Math.ceil( filtered.length / PAGE_SIZE));
 
     const safePage = Math.min(page, totalPages);
@@ -348,13 +326,10 @@ export default function UserProgress() {
     const rangeEnd = Math.min(safePage * PAGE_SIZE, filtered.length);
 
     /*    *   RESET PAGE    */
-
-    useEffect(() => {
-        setPage(1);
-    }, [search, department]);
+    useEffect(() => { setPage(1) }, 
+    [search, department]);
 
     /*    *   SUMMARY   */
-
     const summary = useMemo(() => {
       const completed =
         scopedQueue.filter((row) => String(row.status).toLowerCase() === "completed").length;
@@ -371,10 +346,12 @@ export default function UserProgress() {
         String(row.status).toLowerCase() === "pending").length;
 
         const averageProgress =
-            scopedQueue.length > 0 ? Math.round(scopedQueue.reduce(
+            scopedQueue.length > 0 
+            ? Math.round(scopedQueue.reduce(
                           (total, row) => total + row.progress, 0
-                      ) / scopedQueue.length
-                  ) : 0;
+                      ) / scopedQueue.length) 
+            : 0;
+
         return {
             total: scopedQueue.length,
             completed,
@@ -551,7 +528,7 @@ export default function UserProgress() {
                                         {row.name}
                                       </div>
                                     </td>
-{/*                                     <td>
+                                  {/*<td>
                                       <strong className="admin-row-email">
                                       {row.email}
                                       </strong>
@@ -835,7 +812,6 @@ export default function UserProgress() {
               )}
             </div>
           </section>
-
 
       <AdminFooter />
         </main>

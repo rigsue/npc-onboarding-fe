@@ -1,65 +1,104 @@
-const API_URL = import.meta.env.VITE_NPC_ONBOARDING_PLATFORM;
+import { apiRequest } from "./apiService";
 
-export async function departmentRequest(endpoint, token, options = {}) {
-    const response = await fetch(`${API_URL}/department${endpoint}`, {
-        ...options,
-        headers: {
-            Authorization: `Bearer ${token}`,
-            ...(options.body && {
-                "Content-Type": "application/json"
-            }),
-            ...options.headers
-        }
+// Create department
+export async function createDept(department) {
+    const response = await apiRequest("/department/create-department", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(department)
     });
-    const data = await response.json();
+    const result = await response.json();
 
     if (!response.ok) {
-        throw new Error(data.message || "Department request failed");
+        throw new Error(result.message || "Failed to create department")
     }
-    return data;
+    return result;
 }
 
 //  Get All departments
-export async function getDepartments(token) {
-    return departmentRequest("/get-departments", token);
+export async function getDepartments() {
+    const response = await apiRequest("/department/get-departments");
+
+    const result = await response.json();
+
+    if(!response.ok) {
+        throw new Error(result.message || "Failed to retrieve departments")
+    }
+    return result;
 }
 
 // Get department by id
-export async function getDeptById(departmentId, token) {
-    return departmentRequest(`/${departmentId}`, token);
+export async function getDeptById(departmentId) {
+    const response = await apiRequest(`/department/${departmentId}`);
+
+    const result = await response.json();
+
+    if(!response.ok) {
+        throw new Error(result.message || "Failed to retrieve a department")
+    }
+    return result;
 }
 
-// Create department
-export async function createDept(department, token) {
-    return departmentRequest("/create-department", token, {
-        method: "POST",
-        body: JSON.stringify(department)
-    });
+// Get Active departments 
+export async function getActiveDepartment() {
+    const response = await apiRequest("/department/get-active-departments")
+
+    const result = await response.json();
+
+    if(!response.ok) {
+        throw new Error(result.message || "Failed to get active departments")
+    }
+    return result;
 }
 
 // Update Department
-export async function updateDept(departmentId, department, token) {
-    return departmentRequest(`/${departmentId}`, token, {
+export async function updateDept(departmentId, department) {
+    const response = await apiRequest(`/department/${departmentId}`, {
         method: "PUT",
         body: JSON.stringify(department)
     });
+    const result = response.json();
+
+    if(!response.ok) {
+        throw new Error(result.message || "Failed to update department")
+    }
+    return result;
 }
 
 // Deactivate department
-export async function deactivateDept(departmentId, token) {
-    return departmentRequest(`/${departmentId}/deactivate`, token, {
+export async function deactivateDept(departmentId) {
+    const response = await apiRequest(`/department/${departmentId}/deactivate`, {
         method: "PATCH"
     });
+    const result = response.json();
+
+    if(!response.ok) {
+        throw new Error(result.message || "Failed to deactivate a department")
+    }
+    return result;
 }
 
 // Activate department
-export async function activateDept(departmentId, token) {
-    return departmentRequest(`/${departmentId}/activate`, token, {
+export async function activateDept(departmentId) {
+    const response = await apiRequest(`/department/${departmentId}/activate`, {
         method: "PATCH"
     });
+    const result = response.json();
+
+    if(!response.ok) {
+        throw new Error(result.message || "Failed to activate department")
+    }
+    return result;
 }
 
 // Get users under department
-export async function getDeptUsers(departmentId, token) {
-    return departmentRequest(`/${departmentId}/users`, token);
+export async function getDeptUsers(departmentId) {
+    const response = await apiRequest(`/department/${departmentId}/users`);
+
+    const result = response.json();
+
+    if(!response.ok) {
+        throw new Error(result.message || "Failed to retrieve users from dept")
+    }
+    return result;
 }

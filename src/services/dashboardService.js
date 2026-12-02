@@ -1,87 +1,48 @@
-const API_URL =
-  import.meta.env.VITE_NPC_ONBOARDING_PLATFORM;
+import { apiRequest } from "./apiService";
 
-export async function apiRequest(endpoint, token) {
-    const response = await fetch(
-        `${API_URL}${endpoint}`,
-        {
-            method: "GET",
-            headers: {
-                Authorization: `Bearer ${token}`,
-                "Content-Type": "application/json",
-            },
-        }
-    );
-    const result = await response.json();
+export async function getUsers() {
+    const result = await apiRequest("/user/get-users");
 
-    if (!response.ok) {
-        throw new Error(
-            result?.message ||
-            `Request failed with status ${response.status}`
-        );
-    }
-    return result;
+    return result?.data ?? [];
 }
 
-export async function getUsers(token) {
+export async function getModules() {
+    const result = await apiRequest("/module/get-modules");
+
+    return result?.data ?? [];
+}
+
+export async function getUserProgress() {
     const result = await apiRequest(
-        "/user/get-users",
-        token
+        "/user-progress/get-user-progress"
     );
     return result?.data ?? [];
 }
 
-export async function getModules(token) {
+export async function getExams() {
+    const result = await apiRequest("/exam/get-exams");
+
+    return result?.data ?? [];
+}
+
+export async function getExamAttempts() {
     const result = await apiRequest(
-        "/module/get-modules",
-        token
+        "/exam-attempt/get-all-ex-att"
     );
     return result?.data ?? [];
 }
 
-export async function getUserProgress(token) {
-    const result = await apiRequest(
-        "/user-progress/get-user-progress",
-        token
-    );
-    return result?.data ?? [];
-}
-
-export async function getExams(token) {
-    const result = await apiRequest(
-        "/exam/get-exams",
-        token
-    );
-    return result?.data ?? [];
-}
-
-export async function getExamAttempts(token) {
-    const result = await apiRequest(
-        "/exam-attempt/get-all-ex-att",
-        token
-    );
-    return result?.data ?? [];
-}
-
-export async function getAdminDashboardData(token) {
+export async function getAdminDashboardData() {
     const [
-        users,
-        modules,
-        userProgress,
-        exams,
-        examAttempts,
+        users, modules, userProgress, exams, examAttempts,
     ] = await Promise.all([
-        getUsers(token),
-        getModules(token),
-        getUserProgress(token),
-        getExams(token),
-        getExamAttempts(token),
+        getUsers(),
+        getModules(),
+        getUserProgress(),
+        getExams(),
+        getExamAttempts(),
     ]);
     return {
-        users,
-        modules,
-        userProgress,
-        exams,
-        examAttempts,
+        users, modules, userProgress, exams, examAttempts,
     };
 }

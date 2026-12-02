@@ -1,11 +1,4 @@
-
-const API_URL = import.meta.env.VITE_NPC_ONBOARDING_PLATFORM;
-
-const EXAM_ATTEMPT_URL =
-    `${API_URL.replace(/\/+$/, "")}/exam-attempt`;
-
-const EXAM_ATTEMPT_ANS_URL =
-    `${API_URL.replace(/\/+$/, "")}/exam-attempt-ans`;
+import { apiRequest } from "./apiService";
 
 // Shared response handler
 async function handleResponse(response) {
@@ -21,27 +14,20 @@ async function handleResponse(response) {
 }
 
 // Create a new assessment attempt
-export async function createExamAttempt(token, examId) {
-    const response = await fetch(`${EXAM_ATTEMPT_URL}/`, {
+export async function createExamAttempt(examId) {
+    const response = await apiRequest("/exam-attempt", {
         method: "POST",
-        headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ examId }),
     });
-
     return handleResponse(response);
 }
 
 // Save an individual answer
-export async function createExamAttemptAnswer(token, answerData) {
-    const response = await fetch(`${EXAM_ATTEMPT_ANS_URL}/`, {
+export async function createExamAttemptAnswer(answerData) {
+    const response = await apiRequest("/exam-attempt-ans", {
         method: "POST",
-        headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(answerData),
     });
 
@@ -49,49 +35,34 @@ export async function createExamAttemptAnswer(token, answerData) {
 }
 
 // Retrieve attempts by user progress
-export async function getExamAttemptsByUserProgress(token, userProgressId) {
-    const response = await fetch(
-        `${EXAM_ATTEMPT_URL}/progress/${userProgressId}`,
-        {
-            method: "GET",
-            headers: {
-                Authorization: `Bearer ${token}`,
-            },
-        }
+export async function getExamAttemptsByUserProgress(userProgressId) {
+    const response = await apiRequest(
+        `/exam-attempt/progress/${userProgressId}`
     );
-
     return handleResponse(response);
 }
 
 // Update an attempt's status (Admin/Super Admin)
-export async function updateExamAttemptStatus(token, attemptId, status) {
-    const response = await fetch(
-        `${EXAM_ATTEMPT_URL}/${attemptId}/stats`,
+export async function updateExamAttemptStatus(attemptId, status) {
+    const response = await apiRequest(
+        `/exam-attempt/${attemptId}/stats`,
         {
             method: "PATCH",
-            headers: {
-                Authorization: `Bearer ${token}`,
-                "Content-Type": "application/json",
-            },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ status }),
         }
     );
-
     return handleResponse(response);
 }
 
 // Close an active attempt (authenticated owner)
-export async function closeExamAttempt(token, attemptId) {
+export async function closeExamAttempt(attemptId) {
     const response = await fetch(
-        `${EXAM_ATTEMPT_URL}/${attemptId}/close`,
+        `/exam-attempt/${attemptId}/close`,
         {
             method: "PATCH",
-            headers: {
-                Authorization: `Bearer ${token}`,
-                "Content-Type": "application/json",
-            },
+            headers: { "Content-Type": "application/json" }
         }
     );
-
     return handleResponse(response);
 }

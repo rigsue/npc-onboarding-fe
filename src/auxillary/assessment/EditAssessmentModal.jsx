@@ -27,7 +27,7 @@ function newQuestion() {
 }
 
 export default function EditAssessmentModal({
-    initial, token, modules = [], onClose,  onSave, onDelete,
+    initial, modules = [], onClose,  onSave, onDelete,
 }) {
     const [learnModId, setLearnModId] = useState("");
     const [title, setTitle] = useState("");
@@ -67,7 +67,7 @@ export default function EditAssessmentModal({
                 );
 
                 const questionResponse = await getQuestionsByExam(
-                    token, initial.exam_id
+                   initial.exam_id
                 );
 
                 const questionList = questionResponse.data || [];
@@ -75,7 +75,7 @@ export default function EditAssessmentModal({
                 const completeQuestions = await Promise.all(
                     questionList.map(async question => {
                         const choiceResponse = await getChoicesByQuestion(
-                            token, question.question_id
+                            question.question_id
                         );
 
                         const choices = (choiceResponse.data || []).map(
@@ -127,7 +127,7 @@ export default function EditAssessmentModal({
         return () => {
             mounted = false;
         };
-    }, [initial, token]);
+    }, [initial]);
 
     const updateQuestion = (id, patch) => {
         setQuestions(prev => 
