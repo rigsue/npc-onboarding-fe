@@ -144,6 +144,7 @@ useEffect(() => {
             </div>
             <p><strong>Click to Browse</strong> or Drag file here</p>
             <span>PDF, DOCS, PPTX, XLSX, or images up to 100mb each</span>
+
             <input
               ref={inputRef}
               type="file"
@@ -154,7 +155,12 @@ useEffect(() => {
                 if (e.target.files) {addFiles(e.target.files); 
                 e.target.value = "";}
               }}
+              
             />
+                        <p className="materials-file-count">
+              {files.length} 
+              _file{files.length === 1 ? '' : 's'} selected
+            </p>
           </div>
 
           <label className="materials-field">
@@ -267,9 +273,9 @@ useEffect(() => {
         </div>
 
         <div className="materials-modal-footer">
-          <span className="materials-file-count">{files.length} 
+{/*           <span className="materials-file-count">{files.length} 
             file{files.length === 1 ? '' : 's'} selected
-          </span>
+          </span> */}
           <div className="materials-modal-footer-btns">
             <button type="button" className="materials-cancel-btn" 
               onClick={onClose}>Cancel</button>

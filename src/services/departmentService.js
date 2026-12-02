@@ -55,9 +55,10 @@ export async function getActiveDepartment() {
 export async function updateDept(departmentId, department) {
     const response = await apiRequest(`/department/${departmentId}`, {
         method: "PUT",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(department)
     });
-    const result = response.json();
+    const result = await response.json();
 
     if(!response.ok) {
         throw new Error(result.message || "Failed to update department")
@@ -70,7 +71,7 @@ export async function deactivateDept(departmentId) {
     const response = await apiRequest(`/department/${departmentId}/deactivate`, {
         method: "PATCH"
     });
-    const result = response.json();
+    const result = await response.json();
 
     if(!response.ok) {
         throw new Error(result.message || "Failed to deactivate a department")
@@ -95,7 +96,7 @@ export async function activateDept(departmentId) {
 export async function getDeptUsers(departmentId) {
     const response = await apiRequest(`/department/${departmentId}/users`);
 
-    const result = response.json();
+    const result = await response.json();
 
     if(!response.ok) {
         throw new Error(result.message || "Failed to retrieve users from dept")

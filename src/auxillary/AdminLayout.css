@@ -764,10 +764,10 @@
 
 .materials-file-count{
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
-  color: var(--admin-muted);
+  align-items: start;
+  padding-top: 30px;
+  font-weight: bold;
+  width: 100%;
 }
 
 .materials-cancel-btn,

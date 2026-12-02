@@ -255,7 +255,7 @@ return (
               {headEditing ? (
                 <div className="profile-edit-form">
                 <div className='name-edit'>
-                  <label>
+                  <label className="personal-info-label">
                     First Name
                     <input className='name-data-box'
                       value={form.firstName}
@@ -268,7 +268,7 @@ return (
                     />
                   </label>
 
-                  <label>
+                  <label className="personal-info-label">
                     Last Name
                     <input className='name-data-box'
                       value={form.lastName}
@@ -296,7 +296,7 @@ return (
                     />
                   </label> */}
                   
-                  <label>
+                  <label className="personal-info-label">
                     Email
                     <input className='name-data-box'
                       type="email"
@@ -312,7 +312,7 @@ return (
                 {/*</div>
 
                 <div className='name-edit'> */}
-                  <label>
+                  <label className="personal-info-label">
                     Contact Number
                     <input className='name-data-box'
                       value={form.contactNumber}

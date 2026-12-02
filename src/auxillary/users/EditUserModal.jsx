@@ -201,7 +201,7 @@ export default function EditUserModal({
         <div className="materials-modal-footer">
 
           <div className="materials-file-count">
-            All changes take effect immediately haha.
+            All changes take effect immediately.
           </div>
 
           <div className="materials-modal-footer-btns">
