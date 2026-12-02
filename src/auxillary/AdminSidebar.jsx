@@ -3,6 +3,7 @@ import { NavLink  } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { getInitials } from "../utils/getInitials";
 import ManageAccount from "../main/ManageAccount";
+import '../main/ManageAccount.css';
 
 const AdminSidebar = () => {
   const user = useSelector((state) => state.auth.user);
@@ -96,6 +97,8 @@ const AdminSidebar = () => {
           User Progress
         </NavLink>
 
+        <p className="admin-nav-label">User Management</p>
+
         {isSuperAdmin && (
           <>
             <NavLink 
@@ -119,6 +122,8 @@ const AdminSidebar = () => {
               </svg>
               User Profile
             </NavLink>
+
+            <p className="admin-nav-label">Department Management</p>
 
             <NavLink
               to="/admin/departments"
@@ -150,8 +155,8 @@ const AdminSidebar = () => {
           </>
         )}
 
-{/* Uncomment this once announcement is allowed */}
-{/* <p className="admin-nav-label">Contents</p>
+          {/* Uncomment this once announcement is allowed */}
+          {/* <p className="admin-nav-label">Contents</p>
         <Link 
           to="/admin/announcements" 
           className={`admin-nav-link${
@@ -194,7 +199,7 @@ const AdminSidebar = () => {
               <path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20" />
               <path d="M8 7h8M8 10h8" />
             </svg>
-            Learning Modules
+            Department Modules
           </NavLink>
         )}
 
@@ -239,9 +244,8 @@ const AdminSidebar = () => {
             <path d="M8 16l1.5 1.5L12 15" />
             <path d="M14 16h3" />
           </svg>
-          Assessments or Exams
+          Evaluation
         </NavLink>
-
 
       </nav>
     </aside>

@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from "react";
-import { useSelector } from "react-redux";
+import { useParams } from "react-router-dom";
 
 import Navbar from "../../auxillary/Navbar";
 import Footer from "../../auxillary/Footer";
 
 import UserExamModal from "../../auxillary/assessment/UsersExamModal";
 
+import { getActiveDepartment } from "../../services/departmentService";
 import { getModules } from "../../services/moduleService";
-import { getMaterials, getMaterialUrl } from "../../services/materialService";
+import { getMaterials } from "../../services/materialService";
 import { getExam } from "../../services/examService";
 import {
     createExamAttempt, closeExamAttempt
@@ -22,20 +23,11 @@ import '../adminPanel/AdminMaterials.css';
 import '../adminPanel/AdminModules.css';
 import "../../auxillary/assessment/userExamModal.css";
 
-// Backend API base URL
-const apiBase = (
-    import.meta.env.VITE_NPC_ONBOARDING_PLATFORM ?? ""
-).replace(/\/+$/, "");
 
-// Normalize department names for comparison
-const normalizeDepartment = (name = "") =>
-    name.toLowerCase()
-        .replace(/&/g, "and")
-        .replace(/[^a-z0-9]/g, "");
+export default function DepartmentTemplate() {
+    const { departmentId } = useParams();
 
-export default function DepartmentTemplate({ departmentName }) {
-
-    const token = useSelector((state) => state.auth.token);
+    const [departmentName, setDepartmentName] = useState("");
 
     const [selectedExam, setSelectedExam] = useState(null);
     const [assessmentStatus, setAssessmentStatus] = useState("closed");
@@ -55,10 +47,7 @@ const handleStartAssessment = async (exam) => {
     try {
         setAssessmentStatus("starting");
 
-        const response = await createExamAttempt(
-            token,
-            exam.exam_id
-        );
+        const response = await createExamAttempt(exam.exam_id);
 
         setSelectedAttempt(response.data);
         setSelectedExam(exam);
@@ -90,10 +79,8 @@ const handleCloseAssessment = async () => {
     }
 
     try {
-        const response = await closeExamAttempt(
-            token,
-            selectedAttempt.exam_attempt_id
-        );
+        const response = await closeExamAttempt(selectedAttempt.exam_attempt_id);
+
         alert(response.message || "Assessment closed successrully");
 
         setSelectedExam(null);
@@ -116,11 +103,6 @@ const handleCloseAssessment = async () => {
 
         const loadDepartmentModules = async () => {
 
-            if (!token) {
-                setError("Please log in to view onboarding modules.");
-                setLoading(false);
-                return;
-            }
             try {
                 setLoading(true);
                 setError("");
@@ -129,22 +111,42 @@ const handleCloseAssessment = async () => {
                     moduleResponse,
                     materialResponse,
                     examResponse,
+                    departmentResponse,
                 ] = await Promise.all([
-                    getModules(token),
-                    getMaterials(token),
-                    getExam(token),
+                    getModules(),
+                    getMaterials(),
+                    getExam(),
+                    getActiveDepartment(),
                 ]);
 
                 const allModules = moduleResponse?.data ?? [];
                 const allMaterials = materialResponse?.data ?? [];
                 const allExams = examResponse?.data ?? [];
+                const allDeparments = departmentResponse?.data ?? [];
+
+                // Find department using URL department id 
+                const currentDepartment = allDeparments.find(
+                    (department)  =>
+                        Number(department.department_id) ===
+                        Number(departmentId)
+                );
+
+                // Reject invalid/inactive dept 
+                if (!currentDepartment) {
+                    throw new Error("Department not found or inactive")
+                }
+
+                if (!isMounted) return;
+
+                setDepartmentName(currentDepartment.department_name);
 
                 // Filter active modules belonging to this department
                 const departmentModules = allModules
                     .filter((module) =>
                         module.is_active === true &&
-                        normalizeDepartment(module.department_name) ===
-                        normalizeDepartment(departmentName)
+                        /* normalizeDepartment(module.department_name) ===
+                        normalizeDepartment(departmentName) */
+                        Number(module.department_id) === Number(departmentId)
                     )
                     .sort((a, b) =>
                         a.display_order - b.display_order
@@ -201,15 +203,17 @@ const handleCloseAssessment = async () => {
                     );
                 }
             } catch (err) {
-                console.error(
-                    `Failed to load ${departmentName} onboarding:`,
-                    err
-                );
+                console.error("Failed to load department for onboarding:", err);
+
                 if (isMounted) {
                     setError(
-                        err.message ||
-                        `Unable to load ${departmentName} modules.`
+                        err.message || "Unable to load department modules."
                     );
+                    setDepartmentName("");
+                    setModules([]);
+                    setMaterials([]);
+                    setExams([]);
+                    setSelectedModule(null);
                 }
             } finally {
 
@@ -222,7 +226,7 @@ const handleCloseAssessment = async () => {
         return () => {
             isMounted = false;
         };
-    }, [token, departmentName]);
+    }, [departmentId]);
 
     // Find the currently selected module
     const currentModule = modules.find(
@@ -269,7 +273,9 @@ const handleCloseAssessment = async () => {
                                     <button
                                         key={module.learn_mod_id}
                                         type="button"
-                                        disabled={assessmentStatus !== "in_progress"}
+                                        disabled={
+                                            assessmentStatus === "in_progress" ||
+                                            assessmentStatus === "starting"}
                                         className={`module-card ${
                                             String(selectedModule) ===
                                             String(module.learn_mod_id)
@@ -419,7 +425,6 @@ const handleCloseAssessment = async () => {
               <UserExamModal
                 exam={selectedExam}
                 attempt={selectedAttempt}
-                token={token}
                 onClose={handleCloseAssessment}
                 onSubmit={(submission) => {
                     console.log("Received from UserExamModal:", submission);
@@ -428,7 +433,7 @@ const handleCloseAssessment = async () => {
             )}
 
             {selectedMaterial && (
-                <PDFViewer token={token}
+                <PDFViewer
                     material={selectedMaterial}
                     onClose={() => setSelectedMaterial(null)}
                 />

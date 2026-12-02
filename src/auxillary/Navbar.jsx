@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
+import { getActiveDepartment } from '../services/departmentService';
+
 
 function getInitials(name = '') {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -31,6 +33,12 @@ const SAMPLE_NOTIFICATIONS = [
 ];
 
 export default function Navbar({ active }) {
+  const location = useLocation();
+
+  const [departments, setDepartments] = useState([]);
+  const [departmentLoading, setDepartmentLoading] = useState(true);
+  const [departmentError, setDepartmentError] = useState("");
+
   // Get authenticated user from Redux instead of ProfileContext.
   const user = useSelector((state) => state.auth.user);
 console.log("Logged-in user:", user);
@@ -78,6 +86,39 @@ console.log("Logged-in user:", user);
   const navLinkClass = (section) =>
     `nav-link${active === section ? ' active' : ''}`;
 
+  useEffect (() => {
+    let isMounted = true;
+
+    const loadDepartments = async () => {
+      try {
+        setDepartmentLoading(true);
+        setDepartmentError("");
+
+        const response = await getActiveDepartment();
+        const departmentList = response?.data ?? [];
+      
+        if (isMounted) {
+          setDepartments(departmentList);
+        }
+      } catch (error) {
+        console.error("Failed to load department modules:", error);
+
+        if (isMounted) {
+          setDepartmentError(error.message || "Unable to load dept modules.");
+          setDepartments([]);
+        }
+      } finally {
+        if (isMounted) {
+          setDepartmentLoading(false)
+        }
+      }
+    };
+    loadDepartments();
+
+    return () => { isMounted = false };
+  }, []);
+
+  // render
   return (
     <header className="navbar">
       <Link
@@ -150,81 +191,36 @@ console.log("Logged-in user:", user);
             </svg>
           </button>
 
-          <div
-            className="nav-dropdown-menu"
-            id="onboarding-menu"
-          >
-            <Link
-              className={navLinkClass('hr')}
-              to="/hr"
-              onClick={closeMobileMenu}
-            >
-              People &amp; Culture
-            </Link>
+          <div className="nav-dropdown-menu" id="onboarding-menu">
+            {departmentLoading ? (
+              <p className="nav-dropdown-message">
+                Loading departments...
+              </p>
+            ) : departmentError ? (
+              <p className="nav-dropdown-message">
+                {departmentError}
+              </p>
+            ) : departments.length === 0 ? (
+              <p className="drop-down-message">
+                No Active Departments/modules available
+              </p>
+            ) : (
+              departments.map((department) => {
+                const departmentPath = `/departments/${department.department_id}`;
 
-            <Link
-              className={navLinkClass('it')}
-              to="/it"
-              onClick={closeMobileMenu}
-            >
-              Service Delivery
-            </Link>
-
-            <Link
-              className={navLinkClass('finance')}
-              to="/finance"
-              onClick={closeMobileMenu}
-            >
-              Accounting &amp; Finance
-            </Link>
-
-            <Link
-              className={navLinkClass('marketing')}
-              to="/marketing"
-              onClick={closeMobileMenu}
-            >
-              Marketing
-            </Link>
-
-            <Link
-              className={navLinkClass('preSales')}
-              to="/presales"
-              onClick={closeMobileMenu}
-            >
-              Presales
-            </Link>
-
-            <Link
-              className={navLinkClass('customerSuccess')}
-              to="/customerSuccess"
-              onClick={closeMobileMenu}
-            >
-              Customer Success
-            </Link>
-
-            <Link
-              className={navLinkClass('sales')}
-              to="/sales"
-              onClick={closeMobileMenu}
-            >
-              Sales
-            </Link>
-
-            <Link
-              className={navLinkClass('ppm')}
-              to="/ppm"
-              onClick={closeMobileMenu}
-            >
-              Project Management
-            </Link>
-
-            <Link
-              className={navLinkClass('ooc')}
-              to="/ooc"
-              onClick={closeMobileMenu}
-            >
-              Office of the CEO
-            </Link>
+                return (
+                  <Link key={department.department_id}
+                    className={`nav-link${
+                      location.pathname === departmentPath ? "active" : ""
+                    }`}  
+                    to={departmentPath}               
+                    onClick={closeMobileMenu}
+                  >
+                    {department.department_name}
+                  </Link>
+                );
+              })
+            )}
           </div>
         </div>
 

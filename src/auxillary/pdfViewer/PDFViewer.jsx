@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 import { getMaterialFile } from "../../services/materialService";
-
+import "react-pdf/dist/Page/TextLayer.css";
 import "./pdfViewer.css";
 
 //  configure pdf.js worker
@@ -9,7 +9,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL (
     "pdfjs-dist/build/pdf.worker.min.mjs",
     import.meta.url).toString();
 
-    export default function PDFViewer({ material, token, onClose }) {
+    export default function PDFViewer({ material, onClose }) {
 
         const [pdfUrl, setPdfUrl] = useState(null);
         const [numPages, setNumPages] = useState(0);
@@ -27,7 +27,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL (
                     setLoading(true);
                     setError("");
 
-                    const blob = await getMaterialFile(token, material);
+                    const blob = await getMaterialFile(material);
 
                     if (!blob.type.includes("pdf")) {
                         throw new Error("The selected file is not a valid PDF");
@@ -49,7 +49,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL (
                     URL.revokeObjectURL(objectUrl);
                 }
             };
-        }, [material, token]);
+        }, [material]);
 
         const handleDocumentLoad = ({ numPages }) => {
             setNumPages(numPages);
@@ -104,9 +104,11 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL (
                         </div>
 
                         <div className="pdf-zoom-controls">
+                            {/* <span>{Math.round(scale / 100)}%</span> */}
+
                             <button type="button"
-                                onCanPlay={zoomOut}
-                                disabled={loading}
+                                onClick={zoomOut}
+                                disabled={scale <= 0.6 || loading}
                             >
                                 _
                             </button>
@@ -115,7 +117,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL (
 
                             <button type="button"
                                 onClick={zoomIn}
-                                disabled={loading}
+                                disabled={scale >= 2.5 || loading}
                             >
                                 +
                             </button>
@@ -124,7 +126,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL (
 
                     {/* PDF content */}
                     <div className="pdf-viewer-content">
-{/* 
+
                         {loading && (
                             <p>Loading PDF...</p>
                         )}
@@ -139,7 +141,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL (
                                     renderAnnotationLayer={true}
                                 />
                             </Document>
-                        )} */}
+                        )}
                         <Document
                             file={pdfUrl}
                             onLoadSuccess={({ numPages }) => {

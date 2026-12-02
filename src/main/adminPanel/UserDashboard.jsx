@@ -20,7 +20,6 @@ import "../../auxillary/AdminLayout.css";
 import "./UserDashboard.css";
 
 export default function SuperAdminDashboard() {
-  const token = useSelector((state) => state.auth.token);
   const currentUser = useSelector((state) => state.auth.user);
 
   const { showToast } = useToast();
@@ -37,12 +36,11 @@ export default function SuperAdminDashboard() {
 
   // GET USERS
   const fetchUsers = async () => {
-    if (!token) return;
 
     try {
       setLoading(true);
 
-      const response = await getUsers(token);
+      const response = await getUsers();
 
       setUsers(response.data ?? []);
       setError(null);
@@ -63,10 +61,9 @@ export default function SuperAdminDashboard() {
 
   // GET DEPARTMENTS
   const fetchDepartments = async () => {
-    if (!token) return;
 
     try {
-      const response = await getDepartments(token);
+      const response = await getDepartments();
 
       setDepartments(response.data ?? []);
 
@@ -79,10 +76,9 @@ export default function SuperAdminDashboard() {
 
   // GET ROLES
   const fetchRoles = async () => {
-    if (!token) return;
 
     try {
-      const response = await getRoles(token);
+      const response = await getRoles();
 
       setRoles(response.data ?? []);
 
@@ -97,21 +93,17 @@ export default function SuperAdminDashboard() {
 
   // INITIAL DATA LOAD
   useEffect(() => {
-    if (!token) {
-      setLoading(false);
-      return;
-    }
+
     fetchUsers();
     fetchDepartments();
     fetchRoles();
-  }, [token]);
+  }, []);
 
   // CREATE USER
   const handleCreateUser = async (userData) => {
     try {
-      const response = await registerUser(
-        token, userData
-      );
+      const response = await registerUser(userData);
+
       console.log("Create user response:", response);
 
       showToast("Account created");
@@ -131,7 +123,7 @@ export default function SuperAdminDashboard() {
   const handleSaveEdit = async (userData) => {
     try {
       const response = await updateUser(
-        token, userData.userId,
+        userData.userId,
         {
           firstName: userData.firstName,
           lastName: userData.lastName,
@@ -166,15 +158,13 @@ export default function SuperAdminDashboard() {
     try {
       if (isActive) {
 
-        await deactivateUser(
-          token, userId
-        );
+        await deactivateUser(userId);
+
         showToast("User deactivated successfully");
 
       } else {
-        await activateUser(
-          token, userId
-        );
+        await activateUser(userId);
+        
         showToast("User activated successfully");
       }
       await fetchUsers();

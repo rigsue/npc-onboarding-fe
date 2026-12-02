@@ -81,7 +81,12 @@ export default function EditModuleModal({
 
                     <label className="materials-field">
                         Description
-                        <textarea type="text" name="" id="" />
+                        <textarea type="text" 
+                            maxLength={250}
+                            placeholder="Type Module description"
+                            value={description}
+                            onChange={(e) => setDescription(e.target.value)}
+                        />
                     </label>
 
                     <label className="materials-field">

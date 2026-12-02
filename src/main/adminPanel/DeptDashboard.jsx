@@ -19,7 +19,7 @@ export default function DeptDashboard() {
         undefined, 
         {weekday: "long", year: "numeric", month: "long", day: "numeric"}
     )
-    const { user, token } = useSelector((state) => state.auth);
+    const { user } = useSelector((state) => state.auth);
 
     // Department states
     const [departments, setDepartments] = useState([]);
@@ -49,7 +49,7 @@ export default function DeptDashboard() {
             setLoading(true);
             setError("");
 
-            const response = await getDepartments(token);
+            const response = await getDepartments();
             const departmentList = response.data || [];
 
             setDepartments(departmentList);
@@ -81,7 +81,7 @@ export default function DeptDashboard() {
             setError("");
 
             const response = await getDeptUsers(
-                departmentId, token
+                departmentId
             );
             setDepartmentUsers(response.data || []);
 
@@ -95,10 +95,10 @@ export default function DeptDashboard() {
 
     // Initial Department loading
     useEffect(() => {
-        if (token && isSuperAdmin) {
+        if (isSuperAdmin) {
             fetchDepartments();
         }
-    }, [token, isSuperAdmin]);
+    }, [isSuperAdmin]);
 
     // Load users whenever selected department changes
     useEffect(() => {
@@ -107,7 +107,7 @@ export default function DeptDashboard() {
         } else {
             setDepartmentUsers([]);
         }
-    }, [selectDepartment?.department_id, token]);
+    }, [selectDepartment?.department_id]);
 
     // Select department
     const handleSelectDepartment = (department) => {
@@ -122,7 +122,7 @@ export default function DeptDashboard() {
             setProcessing(true);
 
             const response = await createDept(
-                department, token
+                department
             );
             const newDepartment = response.data;
             await fetchDepartments(newDepartment.department_id);
@@ -141,7 +141,7 @@ export default function DeptDashboard() {
         try {
             setProcessing(true);
             await updateDept(
-                selectDepartment.department_id, department, token
+                selectDepartment.department_id, department
             );
             await fetchDepartments(selectDepartment.department_id);
 
@@ -167,7 +167,7 @@ export default function DeptDashboard() {
             setError("");
 
             await deactivateDept(
-                selectDepartment.department_id, token
+                selectDepartment.department_id
             );
             await fetchDepartments(
                 selectDepartment.department_id
@@ -193,7 +193,7 @@ export default function DeptDashboard() {
             setError("");
 
             await activateDept(
-                selectDepartment.department_id, token
+                selectDepartment.department_id
             );
             await fetchDepartments(
                 selectDepartment.department_id  
@@ -367,7 +367,7 @@ export default function DeptDashboard() {
                                                 </div>
 
                                                 <p>
-                                                    {selectDepartment.is_active ||
+                                                    {selectDepartment.description ||
                                                         "No department description available"}
                                                 </p>
                                             </div>
@@ -403,7 +403,7 @@ export default function DeptDashboard() {
                                                     >
                                                         {processing
                                                             ? "Processing..."
-                                                            : "Reactivate"}
+                                                            : "Reactivate ?"}
                                                     </button>
                                                 )}
                                             </div>

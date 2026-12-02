@@ -1,6 +1,4 @@
-
-const API_URL = import.meta.env.VITE_NPC_ONBOARDING_PLATFORM;
-const MAT_PROGRESS_URL = `${API_URL.replace(/\/+$/, "")}/user-mat-progress`;
+import { apiRequest } from "./apiService";
 
 async function handleResponse(response, fallbackMessage) {
     const data = await response.json();
@@ -8,21 +6,14 @@ async function handleResponse(response, fallbackMessage) {
     if (!response.ok) {
         throw new Error(data.message || fallbackMessage);
     }
-
     return data;
 }
 
 // Retrieve authenticated user's learning material progress
-export async function getMyMaterialProgress(token) {
-    const response = await fetch(`${MAT_PROGRESS_URL}/me`, {
-        method: "GET",
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
-    });
+export async function getMyMaterialProgress() {
+    const response = await apiRequest("/user-mat-progress/me");
 
     return handleResponse(
-        response,
-        "Failed to retrieve your material progress"
+        response, "Failed to retrieve your material progress"
     );
 }

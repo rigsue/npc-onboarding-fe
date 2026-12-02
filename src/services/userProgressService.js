@@ -1,19 +1,12 @@
-const API_URL = import.meta.env.VITE_NPC_ONBOARDING_PLATFORM;
-const PROGRESS_URL = `${API_URL.replace(/\/+$/, "")}/user-progress`;
+import { apiRequest } from "./apiService";
 
-export async function getMyUserProgress(token) {
-    const response = await fetch(`${PROGRESS_URL}/me`, {
-        method: "GET",
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
-    });
+export async function getMyUserProgress() {
+    const response = await apiRequest("/user-progress/me");
 
     const data = await response.json();
 
     if (!response.ok) {
         throw new Error(data.message || "Failed to retrieve progress");
     }
-
     return data;
 }

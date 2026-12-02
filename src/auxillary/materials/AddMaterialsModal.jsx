@@ -33,13 +33,13 @@ import React, { useEffect, useRef, useState } from "react";
       return;
     }
       
-  const maxSize = 100 * 1024 * 1024;
+  const maxSize = 1000 * 1024 * 1024;
 
   const oversizedFile = files.find(
     (file) => file.size > maxSize);
 
   if (oversizedFile) {
-    alert(`${oversizedFile.name} exceeds the 100 MB limit.`);
+    alert(`${oversizedFile.name} exceeds the 1000 MB limit.`);
     return;
   }
 
@@ -70,7 +70,7 @@ import React, { useEffect, useRef, useState } from "react";
   const status = "published"
   // const status = when === 'now' ? 'published' : when === 'schedule' ? 'scheduled' : 'draft';
   // Uncomment for file debugging
-/* 
+
   console.log(" = = Upload Module = = ");
   console.log("Selected files:", files);
   console.log("Selected module ID:", linkedModule);
@@ -85,7 +85,7 @@ import React, { useEffect, useRef, useState } from "react";
       size: file.size,
     });
   }
-); */
+);
 
   onUpload({
     files,

@@ -86,18 +86,23 @@ main{
 }
 
 /* About */
-.about-block{
+.manage-about-block{
   margin-top: 24px;
-  padding-top: 20px;
+  background: var(--panel-bg);
+  border-radius: 8px;
+  padding: 16px;
+  align-items: center;
+  gap: 30px;
+  position: relative;
 }
 
-.about-block h2{
+.manage-about-block h2{
   margin: 0 0 8px;
   font-size: 24px;
   font-weight: 400;
 }
 
-.about-block p{
+.manage-about-block p{
   margin: 0;
   font-size: 15px;
   line-height: 1.6;

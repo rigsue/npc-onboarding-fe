@@ -1,13 +1,10 @@
-const API_URL = import.meta.env.VITE_NPC_ONBOARDING_PLATFORM;
+import { apiRequest } from "./apiService";
 
 export async function loginUser(email, password) {
 
-    const response = await fetch(`${API_URL}/auth/login`, {
+    const response = await apiRequest("/auth/login", {
         method: "POST",
-        credentials: "include",
-        headers: {
-            "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
     });
     const data = await response.json();
@@ -18,13 +15,10 @@ export async function loginUser(email, password) {
     return data;
 }
 
-export async function logoutUser(token) {
-    const response = await fetch(`${API_URL}/auth/logout`, {
-        method: "POST",
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
-    });
+export async function logoutUser() {
+    const response = await apiRequest("/user-session/logout", 
+        { method: "POST" }
+    );
     const data = await response.json();
 
     if(!response.ok) {
@@ -33,7 +27,7 @@ export async function logoutUser(token) {
     return data;
 }
 
-export async function refreshToken() {
+/* export async function refreshToken() {
     const response = await fetch(
         `${API_URL}/user-session/refresh`,
         {
@@ -49,7 +43,7 @@ export async function refreshToken() {
         );
     }
     return data;
-}
+} */
 
 export async function getCurrentUser(params) {
     

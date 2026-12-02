@@ -104,7 +104,6 @@ export default function AdminHeaderActions() {
     showToast('Notifications cleared');
   };
 
-  const fullName = `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim();
 
   return (
     <>
