@@ -7,6 +7,7 @@ export default function EditDeptModal({ initial, onClose, onSave }) {
     const [description, setDescription] = useState("");
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
+    
 
     useEffect (() => {
         if (initial) {
@@ -34,6 +35,26 @@ export default function EditDeptModal({ initial, onClose, onSave }) {
             setError(error.message ||"Failed to update Department");
         } finally {
             setSaving(false);
+        }
+    };
+
+    const handleStatusChange = async () => {
+        try {
+            setProcessingStatus(true);
+            setError("");
+
+            if (initial.is_active) {
+                await onDeactivate(initial.department_id);
+            } else {
+                await onActivate(initial.department_id);
+            }
+            setShowStatusConfirm(false);
+
+        } catch (error) {
+            setError(error.message || "Failed to update Dept Stat");
+
+        } finally {
+            setProcessingStatus(false);
         }
     };
 

@@ -3,6 +3,8 @@ import { Document, Page, pdfjs } from "react-pdf";
 import { getMaterialFile } from "../../services/materialService";
 import "react-pdf/dist/Page/TextLayer.css";
 import "./pdfViewer.css";
+import "react-pdf/dist/Page/AnnotationLayer.css";
+import "react-pdf/dist/Page/TextLayer.css";
 
 //  configure pdf.js worker
 pdfjs.GlobalWorkerOptions.workerSrc = new URL (
@@ -133,7 +135,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL (
                         {error && (
                             <p className="pdf-error">{error}</p>
                         )}
-                        {pdfUrl && !error && (
+                            {/*{pdfUrl && !error && (
                             <Document>
                                 <Page scale={scale}
                                     pageNumber={pageNumber}
@@ -141,8 +143,8 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL (
                                     renderAnnotationLayer={true}
                                 />
                             </Document>
-                        )}
-                        <Document
+                            )} */}
+                        {/* <Document
                             file={pdfUrl}
                             onLoadSuccess={({ numPages }) => {
                                 console.log("PDF loaded successfully. Pages:", numPages);
@@ -164,7 +166,24 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL (
                                     console.error("PDF page rendering error:", error);
                                 }}
                             />
-                        </Document>
+                        </Document> */}
+                        {pdfUrl && !error && (
+                            <Document
+                                file={pdfUrl}
+                                onLoadSuccess={handleDocumentLoad}
+                                onLoadError={(error) => {
+                                    console.error("PDF loading error:", error);
+                                    setError("Unable to display PDF.");
+                                }}
+                            >
+                                <Page
+                                    pageNumber={pageNumber}
+                                    scale={scale}
+                                    renderTextLayer={true}
+                                    renderAnnotationLayer={true}
+                                />
+                            </Document>
+                        )}
                     </div>
                 </div>
             </div>

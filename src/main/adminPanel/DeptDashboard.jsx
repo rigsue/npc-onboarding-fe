@@ -6,6 +6,7 @@ import AdminFooter from "../../auxillary/AdminFooter";
 
 import AddDeptModal from "../../auxillary/department/AddDepartmentModal";
 import EditDeptModal from "../../auxillary/department/EditDepartmentModal";
+import DepartmentStatusModal from "../../auxillary/department/DepartmentStatus";
 
 import {
     getDepartments, getDeptUsers, createDept, updateDept, deactivateDept, activateDept
@@ -41,6 +42,8 @@ export default function DeptDashboard() {
     const [message, setMessage] = useState("");
     const [error, setError] = useState("");
     
+    const [showStatusModal, setShowStatusModal] = useState(false);
+
     const isSuperAdmin = user?.roleName === "Super admin";
 
     // fetch all departments
@@ -143,68 +146,56 @@ export default function DeptDashboard() {
             await updateDept(
                 selectDepartment.department_id, department
             );
-            await fetchDepartments(selectDepartment.department_id);
+            await fetchDepartments();
 
             setShowEditModal(false);
             setMessage("Department update successfully");
-        } catch (error) {
-            throw error;
+        
         } finally {
             setProcessing(false);
         }
     };
 
-    // Deactivate department
-    const handleDeactivateDept = async () => {
-        if (!selectDepartment) return;
+    // Deactivate / Activate department
+        const handleDeactivateDept = async (departmentId) => {
+            try {
+                setProcessing(true);
 
-        const confirmed = window.confirm(
-            `Are you sure you want to deactivate "${selectDepartment.department_name}"?`
-        );
-        if (!confirmed) return;
-        try {
-            setProcessing(true);
-            setError("");
+                await deactivateDept(departmentId);
+                await fetchDepartments(departmentId);
 
-            await deactivateDept(
-                selectDepartment.department_id
-            );
-            await fetchDepartments(
-                selectDepartment.department_id
-            );
-            setMessage("Department deactivated successfully");
-        } catch (error) {
-            setError(error.message || "Failed to deactivate department");
-        } finally {
-            setProcessing(false);
-        }
-    }
+                showToast("Department deactivated successfully", "success");
 
-    // Reactivate department
-    const handleActivateDept = async () => {
-        if (!selectDepartment) return;
+            } catch (error) {
+                showToast(
+                    error.message || "Failed to deactivate department",
+                    "error"
+                );
+                throw error;
+            } finally {
+                setProcessing(false);
+            }
+        };
 
-        const confirmed = window.confirm(
-            `Reactivate "${selectDepartment.department_name}"?`
-        );
-        if (!confirmed) return;
-        try {
-            setProcessing(true);
-            setError("");
+        const handleActivateDept = async (departmentId) => {
+            try {
+                setProcessing(true);
 
-            await activateDept(
-                selectDepartment.department_id
-            );
-            await fetchDepartments(
-                selectDepartment.department_id  
-            );
-            setMessage("Department activated successfully");
-        } catch (error) {
-            setError(error.message || "Failed to reactivate department");
-        } finally {
-            setProcessing(false);
-        }
-    }
+                await activateDept(departmentId);
+                await fetchDepartments(departmentId);
+
+                showToast("Department reactivated successfully", "success");
+
+            } catch (error) {
+                showToast(
+                    error.message || "Failed to reactivate department",
+                    "error"
+                );
+                throw error;
+            } finally {
+                setProcessing(false);
+            }
+        };
 
     // Access control
     if (!isSuperAdmin) {
@@ -385,27 +376,19 @@ export default function DeptDashboard() {
                                                     Edit
                                                 </button>
 
-                                                {selectDepartment.is_active ? (
-                                                    <button type="button"
-                                                        className="department-deactivate-btn"
-                                                        onClick={handleDeactivateDept}
-                                                        disabled={processing}
-                                                    >
-                                                        {processing
-                                                            ? "Processing..."
-                                                            : "Deactivate"}
-                                                    </button>
-                                                ) : (
-                                                    <button type="button"
-                                                        className="department-activate-btn"
-                                                        onClick={handleActivateDept}
-                                                        disabled={processing}
-                                                    >
-                                                        {processing
-                                                            ? "Processing..."
-                                                            : "Reactivate ?"}
-                                                    </button>
-                                                )}
+                                                <button type="button"
+                                                    className={
+                                                        selectDepartment.is_active
+                                                        ? "department-deactivate-btn"
+                                                        : "department-activate-btn"
+                                                    }
+                                                    onClick={() => setShowStatusModal(true)}
+                                                    disabled={processing}
+                                                >
+                                                    {selectDepartment.is_active
+                                                        ? "Deactivate..."
+                                                        : "Reactivate"}
+                                                </button>
                                             </div>
                                         </div>
 
@@ -495,6 +478,19 @@ export default function DeptDashboard() {
                     initial={selectDepartment}
                     onClose={() => setShowEditModal(false)}
                     onSave={handleUpdateDept}
+                />
+            )}
+
+            {/* Department status confirmation */}
+            {showStatusModal && selectDepartment && (
+                <DepartmentStatusModal
+                    department={selectDepartment}
+                    onClose={() => setShowStatusModal(false)}
+                    onConfirm={
+                        selectDepartment.is_active
+                            ? handleDeactivateDept
+                            : handleActivateDept
+                    }
                 />
             )}
         </div>

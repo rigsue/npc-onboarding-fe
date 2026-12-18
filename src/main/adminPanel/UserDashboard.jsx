@@ -15,6 +15,7 @@ import {
 
 import { getDepartments } from "../../services/departmentService";
 import { getRoles } from "../../services/roleService";
+import { resendUserInvite } from "../../services/invitationService";
 
 import "../../auxillary/AdminLayout.css";
 import "./UserDashboard.css";
@@ -33,6 +34,9 @@ export default function SuperAdminDashboard() {
 
   const [addOpen, setAddOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
+
+  const [resendingUserId, setResendingUserId] = useState(null);
+  const [confirmResendUser, setConfirmResendUser] = useState(null);
 
   // GET USERS
   const fetchUsers = async () => {
@@ -115,7 +119,7 @@ export default function SuperAdminDashboard() {
     } catch (err) {
       console.error( "Error creating user:", err);
 
-      showToast?.(err.message, "showToast error here");
+      throw err;
     }
   };
 
@@ -123,7 +127,9 @@ export default function SuperAdminDashboard() {
   const handleSaveEdit = async (userData) => {
     try {
       const response = await updateUser(
-        userData.userId,
+        editingUser.user_id,
+        userData
+/*         userData.userId,
         {
           firstName: userData.firstName,
           lastName: userData.lastName,
@@ -134,7 +140,7 @@ export default function SuperAdminDashboard() {
           roleId: userData.roleId,
           departmentId: userData.departmentId,
           updatedBy: currentUser?.userId,
-        }
+        } */
       );
       console.log("Update user response:", response);
 
@@ -148,6 +154,7 @@ export default function SuperAdminDashboard() {
       console.error("Error updating user:", err);
 
       showToast?.(err.message, "showToast error here");
+      throw err;
     }
   };
 
@@ -175,6 +182,32 @@ export default function SuperAdminDashboard() {
       showToast?.( err.message, "showToast error here");
     }
   };
+
+  const handleResendInvitation = async () => {
+    if (!confirmResendUser) return;
+
+    const user = await confirmResendUser;
+
+    try {
+        setResendingUserId(user.user_id);
+
+        const response = await resendUserInvite(user.user_id);
+
+        showToast(response.message);
+
+        setConfirmResendUser(null);
+
+        await fetchUsers();
+
+    } catch (error) {
+        console.error("Resend invitation error:", error);
+
+        showToast(error.message || "Unable to resend invitation.");
+
+    } finally {
+        setResendingUserId(null);
+    }
+};
 
   // RENDER
   return (
@@ -223,6 +256,7 @@ export default function SuperAdminDashboard() {
                     <th>Status</th>
                     <th>Position</th>
                     <th>Department</th>
+                    <th>Invitation</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
@@ -231,7 +265,7 @@ export default function SuperAdminDashboard() {
                   {loading ? (
                     <tr>
                       <td
-                        colSpan={9}
+                        colSpan={10}
                         className="admin-table-empty"
                       >
                         Loading...
@@ -240,7 +274,7 @@ export default function SuperAdminDashboard() {
                   ) : error ? (
                     <tr>
                       <td
-                        colSpan={9}
+                        colSpan={10}
                         className="admin-table-empty"
                       >
                         {error}
@@ -249,7 +283,7 @@ export default function SuperAdminDashboard() {
                   ) : users.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={9}
+                        colSpan={10}
                         className="admin-table-empty"
                       >
                         No users found.
@@ -274,9 +308,52 @@ export default function SuperAdminDashboard() {
                         <td>{user.position}</td>
 
                         <td>{user.department_name}</td>
+                        <td>
+                          {user.invitation_status === "expired" ? (
+                            <span className="invitation-status expired">
+                                Expired
+                            </span>
+                          ) : user.invitation_status === "pending" ? (
+                            <span className="invitation-status pending">
+                                Pending
+                            </span>
+                          ) : user.invitation_status === "completed" ? (
+                            <span className="invitation-status completed">
+                                Completed
+                            </span>
+                          ) : user.invitation_status === "revoked" ? (
+                            <span className="invitation-status revoked">
+                                Revoked
+                            </span>
+                          ) : user.invitation_status === "temporary_password" ? (
+                            <span className="invitation-status temporary">
+                                Temporary Password
+                            </span>
+                          ) : (
+                            <span className="invitation-status">
+                                Not Sent
+                            </span>
+                          )}
+                        </td>
 
                         <td>
                           <div className="announce-card-actions users-row-actions">
+                            {user.is_active &&
+                              ["expired", "pending", "revoked"].includes(
+                                  user.invitation_status
+                              ) && (
+                                  <button
+                                      type="button"
+                                      title="Resend invitation"
+                                      aria-label="Resend invitation"
+                                      disabled={resendingUserId === user.user_id}
+                                      onClick={() => setConfirmResendUser(user)}
+                                  >
+                                      {resendingUserId === user.user_id
+                                          ? "Sending..."
+                                          : "Resend Invite"}
+                                  </button>
+                              )}
                             <button
                               type="button"
                               aria-label="Edit"
@@ -350,6 +427,66 @@ export default function SuperAdminDashboard() {
           onSubmit={handleCreateUser}
         />
       )}
+
+      {confirmResendUser && (
+          <div className="add_edit-modal-overlay">
+              <div
+                  className="add_edit-modal-box"
+                  onClick={(e) => e.stopPropagation()}
+              >
+                  <div className="materials-modal-head">
+                      <h2>RESEND INVITATION</h2>
+                  </div>
+
+                  <div className="materials-modal-body">
+                      <p>
+                          Are you sure you want to resend the
+                          account invitation to:
+                      </p>
+
+                      <strong>
+                          {confirmResendUser.first_name}{" "}
+                          {confirmResendUser.last_name}
+                      </strong>
+
+                      <p>
+                          {confirmResendUser.email}
+                      </p>
+
+                      <p>
+                          The previous invitation link will be
+                          invalidated, and a new link will be
+                          generated with a 24-hour expiration.
+                      </p>
+                  </div>
+
+                  <div className="materials-modal-footer">
+                      <div className="materials-modal-footer-btns">
+                          <button
+                              type="button"
+                              className="materials-cancel-btn"
+                              disabled={resendingUserId !== null}
+                              onClick={() => setConfirmResendUser(null)}
+                          >
+                              Cancel
+                          </button>
+
+                          <button
+                              type="button"
+                              className="materials-primary-btn"
+                              disabled={resendingUserId !== null}
+                              onClick={handleResendInvitation}
+                          >
+                              {resendingUserId !== null
+                                  ? "Sending..."
+                                  : "Resend Invitation"}
+                          </button>
+                      </div>
+                  </div>
+              </div>
+          </div>
+      )}
+
 
       {/* EDIT USER */}
       {editingUser && (

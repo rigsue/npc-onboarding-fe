@@ -1,12 +1,11 @@
 import React, { useEffect, useState } from "react";
+import { useToast } from "../../context/ToastContext";
 
 export default function EditUserModal({
-  initial,
-  roles,
-  departments,
-  onClose,
-  onSave,
+  initial, roles, departments, onClose, onSave,
 }) {
+  const { showToast } = useToast();
+
   const [first_name, setFirstName] = useState("");
   const [last_name, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -17,6 +16,7 @@ export default function EditUserModal({
   // const [department_name, setDepartmentName] = useState("");
   const [employee_number, setEmployeeNumber] = useState("");
   const [position, setPosition] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     if (!initial) return;
@@ -35,7 +35,87 @@ export default function EditUserModal({
     setPosition(initial.position ?? "");
   }, [initial]);
 
-  const handleSave = () => {
+/*   const resetForm = () => {
+    setUserId(initial.userId || "");
+    setFirstName(initial.first_name || "");
+    setLastName(initial.last_name || "");
+    setEmail(initial.email || "");
+    setContactNumber(initial.contact_number || "");
+    setEmployeeNumber(initial.employee_number || "");
+    setPosition(initial.position || "");
+    setRoleId(initial.roleId || "");
+    setDepartmentId(initial.departmentId || "");
+  } */
+
+  const validateEmail = (email) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  }
+
+  const validateContactNumber = (contactNumber) => {
+    const cleaned = contactNumber.replace(/[\s()-]/g, "");
+
+    return /^\+?\d{10,15}$/.test(cleaned);
+  };
+
+  const canSave = Boolean(
+    first_name.trim() &&
+    last_name.trim() &&
+    email.trim() &&
+    contact_number.trim() &&
+    employee_number.trim() &&
+    position.trim() &&
+    role_id &&
+    department_id &&
+    !isSaving
+  );
+
+  const handleSave = async () => {
+    if (!canSave) return;
+
+    const trimmedEmail = email.trim();
+    const trimmedContact = contact_number.trim();
+    // const trimmedPassword = password;
+
+
+    if (!validateEmail(trimmedEmail)) {
+      showToast("Please enter a valid email address");
+      return;
+    }
+
+    if (!validateContactNumber(trimmedContact)) {
+      showToast("Please enter a valid contact number (10-15 digits)");
+      return;
+    }
+
+    const userData = {
+      firstName: first_name.trim(),
+      lastName: last_name.trim(),
+      email: trimmedEmail,
+      contactNumber: trimmedContact,
+      employeeNumber: employee_number.trim(),
+      position: position.trim(),
+      roleId: Number(role_id),
+      departmentId: Number(department_id),
+      
+    };
+    try {
+      setIsSaving(true);
+
+      await onSave(userData);
+    
+      // resetForm();
+      onClose();
+
+    } catch (error) {
+      showToast(error.message || "Unable to update user")
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+/*   
+  const handleSave = async () => {
     if (!first_name.trim() || !last_name.trim() || !email.trim()) {
       return;
     }
@@ -52,7 +132,7 @@ export default function EditUserModal({
       position: position.trim(),
     });
   };
-
+ */
   return (
     <div
       className="add_edit-modal-overlay"
@@ -201,30 +281,24 @@ export default function EditUserModal({
         <div className="materials-modal-footer">
 
           <div className="materials-file-count">
-            All changes take effect immediately haha.
+            All changes take effect immediately.
           </div>
 
           <div className="materials-modal-footer-btns">
 
-            <button
-              type="button"
+            <button type="button"
               className="materials-cancel-btn"
               onClick={onClose}
+              disabled={isSaving}
             >
               Cancel
             </button>
-
-            <button
-              type="button"
+            <button type="button"
               className="materials-primary-btn"
               onClick={handleSave}
-              disabled={
-                !first_name.trim() ||
-                !last_name.trim() ||
-                !email.trim()
-              }
+              disabled={!canSave}
             >
-              Save Changes
+              {isSaving ? "Saving changes..." : "Save Changes"}
             </button>
 
           </div>

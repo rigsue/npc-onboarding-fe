@@ -1,111 +1,207 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSelector } from "react-redux";
 import Footer from "../auxillary/Footer";
-import { registerUser } from "../services/userService";
+import { updateUserPassword } from "../services/userService";
+import { completeUserInvite } from "../services/invitationService";
+import { useToast } from "../context/ToastContext";
+
 import "../layout.css";
 import "./Login.css";
 
-const Signup = () => {
+const ChangePassword = () => {
   const navigate = useNavigate();
-  const [role, setRole] = useState('user');
+  const [searchParams] = useSearchParams();
+  const { showToast } = useToast();
 
-  const handleSubmit = (e) => {
+  const token = searchParams.get("token");
+
+  const user = useSelector((state) => state.auth.user);
+
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const isInvitation = Boolean(token);
+
+  const validatePassword = (password) => {
+    return (
+      password.length >= 12 &&
+      /[A-Z]/.test(password) &&
+      /[a-z]/.test(password) &&
+      /\d/.test(password) &&
+      /[^A-Za-z0-9]/.test(password)
+    );
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    navigate('/home');
+
+    if (!isInvitation && !currentPassword) {
+      showToast("Please enter your current Password");
+      return;
+    }
+    if (!validatePassword(newPassword)) {
+      showToast(
+        "Creating password must be in line with the IT Policy"
+      );
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      showToast("Passwords do not much");
+      return;
+    }
+    if (!isInvitation && newPassword === currentPassword) {
+      showToast("Please create different Password");
+      return;
+    }
+    try {
+      setIsSubmitting(true);
+
+      if (isInvitation) {
+        await completeUserInvite(token, newPassword);
+        showToast("Password has been created successfully!");
+        navigate("/login", { replace: true });
+      } else {
+        const userId = user?.userId || user?.user_id;
+
+        if (!userId) {
+          throw new Error("Unable to identify account. Please login again");
+        }
+        await updateUserPassword(userId, { currentPassword, newPassword });
+
+        showToast("Password changed successfully!");
+
+        navigate("/home", { replace: true });
+      }
+    } catch (error) {
+      showToast(error.message || "Unable to update password");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <div className="auth-page">
       <main>
         <div className="auth-card">
-          <Link className="close-btn" to="/" aria-label="Close">&times;</Link>
-
           <div className="card-logo">
-            <img className="card-logo-mark" src="/assets/signuplogo.png" alt="Netrust Philippines Corporation" />
+            <img src="/assets/signuplogo.png" 
+              className="card-logo-mark"
+              alt="Netrust Philippines Corporation" 
+            />
           </div>
+          <h1 className="form-title">
+            {isInvitation ? "Set Your Password" : "Change Your Password"}
+          </h1>
 
-          <h1 className="form-title">Sign Up</h1>
-
-          <div className="tabs" role="tablist">
-            <button
-              type="button"
-              className={`tab${role === 'user' ? ' active' : ''}`}
-              id="tab-user"
-              role="tab"
-              aria-selected={role === 'user'}
-              onClick={() => setRole('user')}
-            >
-              User
-            </button>
-            <button
-              type="button"
-              className={`tab${role === 'admin' ? ' active' : ''}`}
-              id="tab-admin"
-              role="tab"
-              aria-selected={role === 'admin'}
-              onClick={() => setRole('admin')}
-            >
-              Admin
-            </button>
-          </div>
+          <p className="auth-description">
+            {isInvitation 
+            ? "Welcome to Netrust Philippines Corporation Learning Management System and Onboarding Web app!"
+            : "For your account security, please immediately change your temporary password"}
+          </p>
 
           <form onSubmit={handleSubmit}>
-            <label className="field-label" htmlFor="fullname">Full name</label>
-            <input className="field-input" type="text" id="fullname" name="fullname" autoComplete="name" />
 
-            <label className="field-label" htmlFor="email">Email address</label>
-            <input className="field-input" type="email" id="email" name="email" autoComplete="username" />
+              {!isInvitation && (
+                <>
+                  <label className="field-label" htmlFor="current-password">
+                    Current Password
+                  </label>
 
-            <div className="field-row">
-              <label className="field-label" htmlFor="password">Password</label>
-              <span className="hide-toggle">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8">
-                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
-                  <circle cx="12" cy="12" r="3" />
-                  <line x1="3" y1="21" x2="21" y2="3" />
-                </svg>
-                <span>Hide</span>
-              </span>
-            </div>
-            <input className="field-input" type="password" id="password" name="password" autoComplete="new-password" />
-
-            <div className="field-row">
-              <label className="field-label" htmlFor="confirm-password">Confirm password</label>
-              <span className="hide-toggle">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8">
-                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
-                  <circle cx="12" cy="12" r="3" />
-                  <line x1="3" y1="21" x2="21" y2="3" />
-                </svg>
-                <span>Hide</span>
-              </span>
-            </div>
-            <input className="field-input" type="password" id="confirm-password" name="confirm-password" autoComplete="new-password" />
-
-            <button type="submit" className="btn-submit">Create account</button>
-
-            <div className="options-row">
-              <label className="remember-me">
-                <input type="checkbox" />
-                <span>I agree to the Terms and Conditions</span>
+                  <div className="password-field">
+                    <input id="current-password"
+                      className="field-input"
+                      type={showCurrent ? "text" : "password"} 
+                      value={currentPassword}
+                      autoComplete="current-password"
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      required
+                    />
+                    <button type="button"
+                      className="hide-toggle"
+                      onClick={() => setShowCurrent((prev) => !prev)}
+                    >
+                      {showCurrent ? "Hide" : "Show"}
+                    </button>
+                  </div>
+                </>
+              )}
+              <label htmlFor="new-password"
+                className="field-label"
+              >
+                New Password
               </label>
-            </div>
 
-            <div className="signup-line">
-              Already have an account? <Link to="/login">Sign in</Link>
-            </div>
+              <div className="password-field">
+                <input id="new-password" 
+                  type={showNew ?"text" : "password"} 
+                  className="field-input" 
+                  autoComplete="new-password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                />
+                <button type="button"
+                  className="hide-toggle"
+                  onClick={() => setShowNew((prev) => !prev)}
+                >
+                  {showNew ? "Hide" : "Show"}
+                </button>
+  
+              </div>
+              <label className="field-label" htmlFor="confirm-password">
+                Confirm New Password
+              </label>
 
-            <p className="recaptcha-note">
-              This page is protected by Google reCAPTCHA<br />
-              to ensure you're not a bot. <a href="#">Learn more.</a>
-            </p>
+              <div className="password-field">
+                <input id="confirm-password"
+                  type={showConfirm ? "text" : "password"} 
+                  className="field-input"
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                />
+                <button type="button"
+                  className="hide-toggle"
+                  onClick={() => setShowConfirm((prev) => !prev)}
+                >
+                  {showConfirm ? "Hide" : "Show"}
+                </button>
+              </div>
+
+              <div className="password-requirements">
+                <p>Your password must meet the requirements of the IT Password Policy
+                  <ul>
+                    <li>At least 12 characters</li>
+                    <li>One uppercase letter</li>
+                    <li>One lowercase letter</li>
+                    <li>One number</li>
+                    <li>One special character</li>
+                  </ul>
+                </p>
+              </div>
+
+              <button type="submit"
+                className="btn-submit"
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? "Processing..." : isInvitation
+                  ? "Create Password" : "Change Password"}
+              </button>
           </form>
         </div>
       </main>
-
-      <Footer />
+      <Footer/>
     </div>
-  );
-}
+  )
+};
 
-export default Signup;
+export default ChangePassword;

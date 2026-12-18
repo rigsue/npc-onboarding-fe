@@ -184,7 +184,20 @@ export default function AdminHeaderActions() {
                   
         <div className="nav-dropdown-menu avatar-menu">
           <Link to="/profile">Profile</Link>
-          <Link to="/">Log out</Link>
+          <Link to="/"
+            onClick={(e) => {
+              e.preventDefault();
+
+              const confirmed = window.confirm(
+                "Are you sure you want to log out?"
+              );
+              if (confirmed) {
+                window.location.href = "/";
+              }
+            }}
+          >
+            Log out
+          </Link>
         </div>
       </div>
     </>

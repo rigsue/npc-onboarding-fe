@@ -23,6 +23,7 @@ import AdminAssessment from "./main/adminPanel/AdminAssessment";
 import DeptDashboard from "./main/adminPanel/DeptDashboard";
 
 import DepartmentTemplate from "./main/modules/DeptTemplate";
+import ChangePassword from "./main/Signup";
 /* import HRModules from "./main/modules/hr";
 import ITModules from "./main/modules/it";
 import FinanceModules from "./main/modules/finance";
@@ -42,7 +43,8 @@ export default function App() {
                 <Route path="/" element={<LandingPage/>}/>
                 <Route path="/landingpage" element={<LandingPage/>}/>
                 <Route path="/login" element={<Login/>}/>
-                <Route path="/signup" element={<Signup/>}/>
+                <Route path="/set-password" element={<ChangePassword/>}/>
+                <Route path="/change-password" element={<ChangePassword/>}/>
 
                       {/* Protected */}
               <Route element ={<ProtectedRoutes/>}>

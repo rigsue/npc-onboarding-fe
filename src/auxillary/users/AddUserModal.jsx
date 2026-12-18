@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from "react";
+import { useToast } from "../../context/ToastContext";
 
 export default function AddUserModal({
   roles, departments, onClose, onSubmit,
-}) {
+}) {  
+  const { showToast } = useToast();
+
   const [first_name, setFirstName] = useState("");
   const [last_name, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -11,11 +14,14 @@ export default function AddUserModal({
   const [position, setPosition] = useState("");
   const [role_id, setRoleId] = useState("");
   const [department_id, setDepartmentId] = useState("");
+
   const [access_mode, setAccessMode] = useState("invite");
   const [password, setPassword] = useState("");
-
+  const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+/* 
   useEffect(() => {return () => {resetForm();};
-  }, []);
+  }, []); */
 
   const resetForm = () => {
     setFirstName("");
@@ -28,6 +34,28 @@ export default function AddUserModal({
     setDepartmentId("");
     setAccessMode("invite");
     setPassword("");
+    setShowPassword(false);
+  };
+
+  const validateEmail = (email) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  }
+
+  const validateContactNumber = (contactNumber) => {
+    const cleaned = contactNumber.replace(/[\s()-]/g, "");
+
+    return /^\+?\d{10,15}$/.test(cleaned);
+  };
+
+  const validatePassword = (password) => {
+    return (
+      password.length >= 12 &&
+      /[A-Z]/.test(password) &&
+      /[a-z]/.test(password) &&
+      /\d/.test(password) &&
+      /[^A-Za-z0-9]/.test(password)
+    );
   };
 
   const canSubmit =
@@ -39,25 +67,65 @@ export default function AddUserModal({
     position.trim() &&
     role_id &&
     department_id &&
-    (access_mode === "invite" || password.trim());
+    (access_mode === "invite" || password.length > 0) &&
+    !isSubmitting;
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!canSubmit) return;
 
-    onSubmit({
+    const trimmedEmail = email.trim();
+    const trimmedContact = contact_number.trim();
+    // const trimmedPassword = password;
+
+
+    if (!validateEmail(trimmedEmail)) {
+      showToast("Please enter a valid email address");
+      return;
+    }
+
+    if (!validateContactNumber(trimmedContact)) {
+      showToast("Please enter a valid contact number (10-15 digits)");
+      return;
+    }
+
+    if (
+      access_mode === "temporary_password" &&
+      !validatePassword(password)
+    ) {
+      showToast("Creating password must be in line with the IT Policy");
+      return;
+    }
+    const userData = {
       firstName: first_name.trim(),
       lastName: last_name.trim(),
-      email: email.trim(),
-      contactNumber: contact_number.trim(),
+      email: trimmedEmail,
+      contactNumber: trimmedContact,
       employeeNumber: employee_number.trim(),
       position: position.trim(),
       roleId: Number(role_id),
       departmentId: Number(department_id),
-      password: password.trim(),
-    });
+      
+      accessMode: access_mode,
 
-    resetForm();
+      ...(access_mode === "temporary_password" && {
+        password,
+      }),
+    };
+    try {
+      setIsSubmitting(true);
+
+      await onSubmit(userData);
+      
+      resetForm();
+      onClose();
+
+    } catch (error) {
+      showToast(error.message || "Unable to create user")
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
   return (
     <div
       className="add_edit-modal-overlay" onClick={onClose}
@@ -88,7 +156,7 @@ export default function AddUserModal({
             </div>
 
             <p>
-              Add a new local account to the system
+              Add employee account for the Onboarding/LMS
             </p>
           </div>
 
@@ -178,8 +246,7 @@ export default function AddUserModal({
 
           <label className="materials-field">
             <span className="materials-field-label">
-              Role Name
-              <span className="users-req">*</span>
+              Role<span className="users-req">*</span>
             </span>
 
             <select
@@ -223,79 +290,112 @@ export default function AddUserModal({
           </label>
 
           <div className="materials-field">
-
             <span className="materials-field-label">
-              Account Access
+              Initial Account Access
             </span>
 
             <div className="users-access-toggle">
-
-              <button
-                type="button"
-                className={ access_mode === "password" ? "active" : "" }
-                onClick={() => setAccessMode("password")}
+              <button type="button"
+                className={access_mode === "invite" ? "active" : ""}
+                onClick={() => {
+                  setAccessMode("invite");
+                  setPassword("");
+                }}
               >
-                Set password now
+                  Invitation Link
               </button>
 
+              <button type="button" 
+                className={access_mode === "temporary_password" ? "active" : ""}              
+                onClick={() => setAccessMode("temporary_password")}
+              >
+                Set Password
+              </button>
             </div>
           </div>
 
           {access_mode === "invite" ? (
-            <p className="users-add-note">
-              We'll email a link to the address above so
-              they can set their own password and access
-              their account.
-            </p>
+            <div className="users-add-note">
+              <p>
+                An invitation email will be sent to the user.
+                The link expires after 24 hours and can only be used once.
+              </p>
+              <p>
+                The user will create their own password before
+                accessing the LMS.
+              </p>
+            </div>
           ) : (
-            <label className="materials-field">
-
-              <span className="materials-field-label">
-                Temporary Password
-                <span className="users-req">*</span>
-              </span>
-
-              <input
-                type="password"
-                placeholder="Set a temporary password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-
-            </label>
+            <>
+              <label className="materials-field">
+                <span className="materials-field-label">
+                  <span className="password-label-content">
+                    Temporary Password
+                    <button type="button"
+                      className="hide-toggle" 
+                      onClick={() => setShowPassword((prev) => !prev)}
+                    >
+                      <svg 
+                        viewBox="0 0 24 24" 
+                        width="16" height="16" 
+                        fill="white" 
+                        stroke="currentColor" 
+                        strokeWidth="1.8"
+                      >
+                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+                        <circle cx="12" cy="12" r="3" />
+                      {!showPassword && ( 
+                        <line x1="3" y1="21" x2="21" y2="3" />
+                        )}
+                      </svg>
+                    </button>
+                      {showPassword ? " Hide ?" : " Show ?"}
+                  </span>
+                  <span className="users-req">*</span>
+                </span>
+                
+                <input
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Set a temporary password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </label>
+{/*               <div className="users-access-toggle">
+                <button type="button"
+                  className="active"
+                  onClick={() => setAccessMode("invite")}
+                >
+                  Go back to <strong>Invitation Link</strong> 
+                </button>
+              </div> */}
+            </>
           )}
-
         </div>
 
         <div className="materials-modal-footer">
-
           <span className="materials-file-count"></span>
 
           <div className="materials-modal-footer-btns">
-
-            <button
-              type="button"
+            <button type="button"
               className="materials-cancel-btn"
               onClick={onClose}
+              disabled={isSubmitting}
             >
               Cancel
             </button>
-
-            <button
-              type="button"
+            <button type="button"
               className="materials-primary-btn"
               onClick={handleSubmit}
               disabled={!canSubmit}
             >
-              {access_mode === "invite"
-                ? "Send Invite"
-                : "Create Account"}
+              {
+                isSubmitting ? "Creating..." : access_mode === "invite"
+                  ? "Create & Send Invite" : "Create Account"
+              }
             </button>
-
           </div>
-
         </div>
-
       </div>
     </div>
   );

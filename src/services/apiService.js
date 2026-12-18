@@ -69,7 +69,8 @@ export async function apiRequest(endpoint, options = {}) {
         // dont refresh auth endpoints 
     const isAuthEndpoint = 
         url.pathname.startsWith("/auth/") ||
-        url.pathname == "/user-session/refresh";
+        url.pathname == "/user-session/refresh" ||
+        url.pathname === "/user-invite/complete";
 
 // JWT only on backend 
     const makeRequest = (token) => {

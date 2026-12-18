@@ -1,6 +1,5 @@
 import { apiRequest } from "./apiService";
 
-
 //  -   -   CREATE USER -   -
 export async function registerUser(userData) {
   const response = await apiRequest("/user/create-user", {
@@ -12,6 +11,11 @@ export async function registerUser(userData) {
   const data = await response.json();
 
   if (!response.ok) {
+    console.error("Create user API error", {
+      status: response.status,
+      response: data,
+      submittedData: userData,
+    });
     throw new Error(data.message || "User registration failed");
   }
   return data;
@@ -66,12 +70,12 @@ export async function updateUser(userId, userData) {
 }
 
 // UPDATE USER PASSWORD
-export async function updateUserPassword(userId, password) {
+export async function updateUserPassword(userId, payload) {
   const response = await apiRequest(`/user/${userId}/password`,
     {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password }),
+      body: JSON.stringify(payload)
     }
   );
 
