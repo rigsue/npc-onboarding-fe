@@ -157,7 +157,7 @@ useEffect(() => {
               }}
               
             />
-                        <p className="materials-file-count">
+            <p className="materials-file-count">
               {files.length} 
               _file{files.length === 1 ? '' : 's'} selected
             </p>

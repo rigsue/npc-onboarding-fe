@@ -1,9 +1,11 @@
 import React, { useState } from "react";
+import { useToast } from "../../context/ToastContext";
 
 export default function DepartmentStatusModal({
     department, onClose, onConfirm
 }) {
     const [processing, setProcessing] = useState(false);
+    const { showToast } = useToast
     const [error, setError] = useState("");
 
     if (!department) return null;
@@ -13,16 +15,18 @@ export default function DepartmentStatusModal({
     const handleConfirm = async () => {
         try {
             setProcessing(true);
-            setError("");
+            // setError("");
 
             await onConfirm(department.department_id);
 
             onClose();
+            showToast("Updated successfully");
 
         } catch (error) {
             setError(
                 error.message || "Failed to update department status"
             );
+            showToast(error.mesage || "Failed to update department status")
         } finally {
             setProcessing(false);
         }

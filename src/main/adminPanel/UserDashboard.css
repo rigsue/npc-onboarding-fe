@@ -154,10 +154,23 @@
   cursor: pointer;
 }
 
+.users-access-toggle section{
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  padding: 9px 10px;
+
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.users-access-toggle section.active{
+  color: #0b806b;
+}
+
 .users-access-toggle button.active{
-  background: var(--admin-navy);
-  border-color: var(--admin-navy);
-  color: #ffffff;
+  background: var(--admin-border);
+  color: #0b806b;
 }
 
 .users-add-note{
@@ -200,4 +213,37 @@
 
 .status-toggle.inactive:hover {
     background-color: #dcfce7;
+}
+
+.invitation-status {
+    display: inline-block;
+    padding: 4px 9px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.invitation-status.expired {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.invitation-status.pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.invitation-status.completed {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.invitation-status.revoked {
+    background: #e5e7eb;
+    color: #374151;
+}
+
+.invitation-status.temporary {
+    background: #dbeafe;
+    color: #1e40af;
 }

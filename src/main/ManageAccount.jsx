@@ -5,8 +5,6 @@ import { useToast } from '../context/ToastContext';
 import { getUserById, updateUser, updateUserPassword } 
 from '../services/userService';
 
-// import './ManageAccount.css';
-
 function EditIcon() {
   return (
     <svg 
@@ -55,7 +53,7 @@ export default function ManageAccount( {onClose} ) {
   });
 
   const [passwordForm, setPasswordForm] = useState({
-  // currentPassword: "",
+  currentPassword: "",
   newPassword: "",
   confirmPassword: "",
   });
@@ -65,14 +63,25 @@ export default function ManageAccount( {onClose} ) {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const { showToast } = useToast();
   const [headEditing, setHeadEditing] = useState(false);
   const [aboutEditing, setAboutEditing] = useState(false);
   const [openPanels, setOpenPanels] = useState({});
   const [showPassword, setShowPassword] = useState(false);
+  const { showToast } = useToast();
 
   const togglePanel = (id) => {
     setOpenPanels((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const validateEmail = (email) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  }
+
+  const validateContactNumber = (contactNumber) => {
+    const cleaned = contactNumber.replace(/[\s()-]/g, "");
+
+    return /^\+?\d{10,15}$/.test(cleaned);
   };
 
   useEffect(() => {
@@ -107,7 +116,7 @@ export default function ManageAccount( {onClose} ) {
           position: accountData.position ?? "",
           departmentName: accountData.department_name ?? "",
           roleName: user.roleName ?? "",
-          aboutMe: user.abou_me ?? "",
+          aboutMe: accountData.about_me ?? "",
         });
       } catch (error) {
         console.error(
@@ -122,31 +131,44 @@ export default function ManageAccount( {onClose} ) {
 
   const handleSaveProfile = async () => {
 
+    const trimmedEmail = email.trim();
+    const trimmedContact = contact_number.trim();
+
+    if (!validateEmail(trimmedEmail)) {
+      showToast("Please enter a valid email address");
+      return;
+    }
+
+    if (!validateContactNumber(trimmedContact)) {
+      showToast("Please enter a valid contact number (10-15 digits)");
+      return;
+    }
+
       console.log("1. Save button triggered");
       console.log("User object:", user);
       // console.log("Account object:", account);
 
-  if (!user?.userId) {
-    console.error("Missing required data:", {
-      userId: user?.userId,
-      // account: !!account,
-    });
-    showToast("Unable to update, missing user data");
-    return;
-  }
-    setSaving(true);
-  try {
-    const payload = {
-      first_name: form.firstName,
-      last_name: form.lastName,
-      email: form.email,
-      contact_number: form.contactNumber,
-      // about_me: form.aboutMe,
-      // departmentId: account.departmentId,
-      // employeeNumber: account.employeeNumber,
-      // position: form.position,
-      // roleName: account.roleName
-    };
+    if (!user?.userId) {
+      console.error("Missing required data:", {
+        userId: user?.userId,
+        // account: !!account,
+      });
+      showToast("Unable to update, missing user data");
+      return;
+    }
+      setSaving(true);
+    try {
+      const payload = {
+        first_name: form.firstName,
+        last_name: form.lastName,
+        email: form.email,
+        contact_number: form.contactNumber,
+        about_me: form.aboutMe,
+        // departmentId: account.departmentId,
+        // employeeNumber: account.employeeNumber,
+        // position: form.position,
+        // roleName: account.roleName
+      };
 
     const result = await updateUser(user.userId, payload);
 
@@ -192,34 +214,86 @@ const handleSaveAbout = async () => {
   }
 };
 
+
+  const validatePassword = (password) => {
+    return (
+      password.length >= 12 &&
+      /[A-Z]/.test(password) &&
+      /[a-z]/.test(password) &&
+      /[0-9]/.test(password) &&
+      /[^A-Za-z0-9]/.test(password)
+    );
+  };
+
 const handlePasswordUpdate = async () => {
-  if (!user?.user_id) {return}
+
+/*   if (!validatePassword(trimmedPassword)) {
+    showToast("Please create password in line with the IT Policy for creating password");
+    return;
+  } */
+
+  if (!user?.userId) {
+    showToast("User session is missing");
+    return;
+  }
+
+  if (!passwordForm.currentPassword) {
+    showToast("Enter your current password");
+    return;
+  }
 
   if (!passwordForm.newPassword) {
     showToast("Enter a new password");
     return;
   }
 
+  if (!passwordForm.confirmPassword) {
+    showToast("Please confirm your new password");
+    return;
+  }
+
   if (
     passwordForm.newPassword !==
     passwordForm.confirmPassword
-  ) {showToast("Passwords do not match");
+  ) {
+    showToast("Passwords do not match");
      return;
   }
 
-  try {
-    await updateUserPassword(user.userId, passwordForm.newPassword);
+  if (passwordForm.currentPassword === passwordForm.newPassword) {
+    showToast("New password must be different from your current password");
+    return;
+  }
 
-    showToast("Password updated");
+  try {
+    setSaving(true);
+
+    await updateUserPassword(
+      user.userId, 
+      {
+       currentPassword: passwordForm.currentPassword,
+       newPassword: passwordForm.newPassword
+      }
+    );
+    showToast("Password updated successfully");
 
     setPasswordForm({
       currentPassword: "", newPassword: "", confirmPassword: "",
     });
 
+    setShowPassword(false);
+
+    setOpenPanels((prev) => ({
+      ...prev, "panel-password": false,
+    }));
+
   } catch (error) {
     console.error("Password update failed:", error);
 
     showToast(error.message || "Password update failed");
+
+  } finally {
+    setSaving(false);
   }
 };
 
@@ -397,7 +471,6 @@ return (
 
                 <label>
                   Life's Motto or short Summary about yourself
-
                   <textarea
                     value={form.aboutMe}
                     onChange={(e) =>
@@ -460,7 +533,8 @@ return (
                   <span>Change Password</span>
                   <ChevronIcon />
                 </button>
-                <div className="settings-panel" hidden={!openPanels['panel-password']}>
+                <div className="settings-panel" 
+                  hidden={!openPanels['panel-password']}>
                   {/* <button type="button"
                     className="hide-toggle" 
                     style={{ 
@@ -550,8 +624,9 @@ return (
                     className="panel-save"
                     type="button"
                     onClick={handlePasswordUpdate}
+                    disabled={saving}
                   >
-                    Save Password
+                    {saving ? "Updating..." : "Save Password"}
                   </button>
                 </div>
               </div>

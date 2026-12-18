@@ -13,6 +13,9 @@ import { getExam } from "../../services/examService";
 import {
     createExamAttempt, closeExamAttempt
 } from "../../services/examAttemptService";
+import { createUserMatProgress, getMyMaterialProgress } from "../../services/userMatProgressService";
+import { getMyUserProgress } from "../../services/userProgressService";
+
 import PDFViewer from "../../auxillary/pdfViewer/PDFViewer";
 
 import "../../layout.css";
@@ -42,6 +45,9 @@ export default function DepartmentTemplate() {
 
     const [selectedAttempt, setSelectedAttempt] = useState(null);
     const [selectedMaterial, setSelectedMaterial] = useState(null);
+
+    const [materialProgress, setMaterialProgress] = useState([]);
+    const [userProgress, setUserProgress] = useState([]);
 
 const handleStartAssessment = async (exam) => {
     try {
@@ -96,6 +102,24 @@ const handleCloseAssessment = async () => {
     }
 };
 
+const handleOpenMaterial = async (material) => {
+    try {
+        const response = await createUserMatProgress(
+            material.learn_mat_id
+        );
+        const progress = response.data.materialProgress;
+
+        setSelectedMaterial({
+            ...material,
+            progressId: progress.user_material_progress_id,
+        });
+
+    } catch (error) {
+        console.error("Failed to initialize material progress:", error);
+        alert(error.message);
+    }
+};
+
     // Load department modules, materials, and assessments
     useEffect(() => {
 
@@ -112,17 +136,23 @@ const handleCloseAssessment = async () => {
                     materialResponse,
                     examResponse,
                     departmentResponse,
+                    materialProgressResponse,
+                    userProgressResponse
                 ] = await Promise.all([
                     getModules(),
                     getMaterials(),
                     getExam(),
                     getActiveDepartment(),
+                    getMyMaterialProgress(),
+                    getMyUserProgress(),
                 ]);
 
                 const allModules = moduleResponse?.data ?? [];
                 const allMaterials = materialResponse?.data ?? [];
                 const allExams = examResponse?.data ?? [];
                 const allDeparments = departmentResponse?.data ?? [];
+                const allMaterialProgress = materialProgressResponse?.data ?? [];
+                const allUserPorgress = userProgressResponse?.data ?? [];
 
                 // Find department using URL department id 
                 const currentDepartment = allDeparments.find(
@@ -182,6 +212,8 @@ const handleCloseAssessment = async () => {
                     setModules(departmentModules);
                     setMaterials(departmentMaterials);
                     setExams(departmentExams);
+                    setMaterialProgress(allMaterialProgress);
+                    setUserProgress(allUserPorgress);
 
                     // Automatically select the first available module
                     setSelectedModule(
@@ -346,7 +378,7 @@ const handleCloseAssessment = async () => {
                                                                     Open Material
                                                                 </a> */
                                                                 <button type="button"
-                                                                    onClick={() => setSelectedMaterial(material)}
+                                                                    onClick={() => handleOpenMaterial(material)}
                                                                 >
                                                                     Open Material
                                                                 </button>

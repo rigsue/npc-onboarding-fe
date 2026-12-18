@@ -33,16 +33,35 @@ const Login = () => {
           token: data.token,
         })
       );
-        if (data.user.roleName === "Super admin") {
+      const roleName = data.user.roleName;
+
+        if (roleName === "Super admin") {
           dispatch(setCurrentView("Super admin"));
-          navigate("/admin/user-progress");
+          // navigate("/admin/user-progress");
         } else if (data.user.roleName === "Admin"){
           dispatch(setCurrentView("Admin"));
-          navigate("/admin/user-progress");
+          // navigate("/admin/user-progress");
         } else if(data.user.roleName === "Local account"){
           dispatch(setCurrentView("Local user"));
-          navigate('/home');
+          // navigate('/home');
         }
+
+        const mustChangePassword = 
+          data.mustChangePassword ??
+          data.user.mustChangePassword ??
+          data.user.must_change_pw;
+
+          if (mustChangePassword) {
+            navigate("/change-password", { replace: true });
+            return;
+          }
+          // Normal rol-based nav 
+          if (roleName === "Super admin" || roleName === "Admin") {
+            navigate("/admin/user-progress", { replace: true });
+          } else if (roleName === "Local account") {
+            navigate("/home", { replace: true });
+          }
+
       } catch (error) {
         console.error("Login failed:", error);
         setError(error.message || "Login failed, please try again.");
@@ -148,10 +167,10 @@ const Login = () => {
               </a>
             </div>
 
-            <div className="signup-line">
+{/*             <div className="signup-line">
               Don't have an acount?{" "}
               <Link to="/signup">Sign up</Link>
-            </div>
+            </div> */}
 
             <p className="recaptcha-note">
               This page is protected by Google reCAPTCHA
